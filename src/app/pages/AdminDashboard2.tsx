@@ -15,6 +15,7 @@ import { collection, query, onSnapshot, doc, updateDoc, orderBy, deleteDoc } fro
 import { httpsCallable } from "firebase/functions";
 import { getAuth } from "firebase/auth";
 import { AdminSidebarLayout } from "../components/admin/AdminSidebarLayout";
+import { BookingCalendar } from "../components/admin/BookingCalendar";
 import { showAlert, showConfirm } from "../lib/dialog";
 
 // [디자인] 통계 카드 - 스타일
@@ -214,6 +215,14 @@ export function AdminDashboard2() {
     setSearchParams({ tab });
   };
   const [searchQuery, setSearchQuery] = useState("");
+  // 리스트 / 캘린더 보기 전환 (보기 전용 - 마지막으로 고른 보기를 이 브라우저에 기억)
+  const [viewMode, setViewModeState] = useState<"list" | "calendar">(() => {
+    try { return localStorage.getItem("stayon_admin_bookings_view") === "calendar" ? "calendar" : "list"; } catch { return "list"; }
+  });
+  const setViewMode = (mode: "list" | "calendar") => {
+    setViewModeState(mode);
+    try { localStorage.setItem("stayon_admin_bookings_view", mode); } catch { /* 무시 */ }
+  };
   const [bookings, setBookings] = useState<any[]>([]);
   const [venues, setVenues] = useState<any[]>([]);
   const [suspendedCount, setSuspendedCount] = useState(0);
@@ -609,7 +618,7 @@ export function AdminDashboard2() {
         },
       ]}
       activeId={activeTab}
-      onSelect={(id) => setActiveTab(id as BookingTab)}
+      onSelect={(id) => { setActiveTab(id as BookingTab); setViewMode("list"); }}
       adminEmail={adminEmail}
     >
       <div className="min-h-screen bg-[#F2F4F6] font-sans antialiased text-[#191F28] pb-20">
@@ -627,7 +636,7 @@ export function AdminDashboard2() {
           ].map((tab) => (
             <button
               key={tab.id}
-              onClick={() => setActiveTab(tab.id as any)}
+              onClick={() => { setActiveTab(tab.id as any); setViewMode("list"); }}
               className={`flex-none px-3.5 py-2 rounded-[14px] text-[12px] font-bold whitespace-nowrap transition-all ${activeTab === tab.id ? "bg-white text-[#3182F6] shadow-sm" : "text-[#6B7684]"
                 }`}
             >
@@ -647,6 +656,33 @@ export function AdminDashboard2() {
           <StatCard title="결제 및 완료" value={`${approvedCount}건`} icon={ClipboardCheck} colorClass="bg-[#00D082]" textColor="text-[#00D082]" />
         </div>
 
+        {/* 리스트 / 캘린더 전환 - 캘린더는 결제 대기 + 완료 예약을 달력으로 보는 보기 전용 화면 */}
+        <div className="flex items-center justify-between gap-3 mb-3">
+          <p className="text-[13px] font-bold text-[#8B95A1]">
+            {viewMode === "calendar" ? "결제 대기 · 완료된 예약을 달력으로 보여드려요" : "상태별 신청 내역"}
+          </p>
+          <div className="flex bg-[#E5E8EB]/70 rounded-full p-1 shrink-0" role="tablist">
+            {([{ id: "list", label: "리스트" }, { id: "calendar", label: "캘린더" }] as const).map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                role="tab"
+                aria-selected={viewMode === m.id}
+                onClick={() => setViewMode(m.id)}
+                className={`relative px-4 h-8 rounded-full text-[13px] font-bold transition-colors ${viewMode === m.id ? "text-[#191F28]" : "text-[#6B7684] hover:text-[#191F28]"}`}
+              >
+                {viewMode === m.id && (
+                  <motion.span layoutId="bookings-view-mode-pill" className="absolute inset-0 rounded-full bg-white shadow-sm" transition={{ type: "spring", stiffness: 380, damping: 34 }} />
+                )}
+                <span className="relative">{m.label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {viewMode === "calendar" ? (
+          <BookingCalendar bookings={bookings} onSelect={setSelectedBooking} />
+        ) : (
         <div className="bg-white rounded-[16px] md:rounded-[20px] shadow-[0_8px_24px_rgba(0,0,0,0.02)] border border-[#F2F4F6] overflow-hidden">
           <div className="px-4 py-3 md:px-5 md:py-4 border-b border-[#F9FAFB] flex flex-col md:flex-row md:items-center md:justify-between gap-2.5 md:gap-3">
             <div className="flex items-center gap-2 text-[13px] md:text-[14px] font-black shrink-0">
@@ -756,6 +792,7 @@ export function AdminDashboard2() {
             </table>
           </div>
         </div>
+        )}
       </main>
 
       <AnimatePresence>

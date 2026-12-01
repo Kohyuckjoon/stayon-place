@@ -7,7 +7,7 @@ import { motion } from "framer-motion";
 import {
   Building2, ClipboardCheck, ChevronRight, Home, Users, Mic2, Music,
   LayoutDashboard, ClipboardList, Megaphone, MapPinned, BarChart3, CreditCard,
-  Church, Gift, Shirt, Car, Volume2, MessageSquareText
+  Church, Gift, Shirt, Car, Volume2, MessageSquareText, Share2
 } from "lucide-react";
 
 // --- 디자인 컴포넌트 (스타일 카드) ---
@@ -97,6 +97,8 @@ const MENU_ITEMS: MenuItem[] = [
   { label: "교회 관리", desc: "전국 교회 등록 신청 검토", href: "/admin/churches?tab=pending", icon: Church, color: "text-white", bg: "bg-gradient-to-br from-[#818CF8] to-[#4338CA]", pendingKey: "churches" },
   { label: "차량 대여", desc: "차량 대여 업체 승인 관리", href: "/admin/vehicles?tab=pending", icon: Car, color: "text-white", bg: "bg-gradient-to-br from-[#6B7684] to-[#333D4B]", pendingKey: "vehicles" },
   { label: "음향 시공 문의", desc: "시공 문의 목록 확인", href: "/admin/sound-construction", icon: Volume2, color: "text-white", bg: "bg-gradient-to-br from-[#6B7684] to-[#333D4B]", pendingKey: "sound" },
+  // 사이트 설정
+  { label: "SNS 채널 관리", desc: "블로그·인스타·쓰레드·유튜브 주소", href: "/admin/sns", icon: Share2, color: "text-white", bg: "bg-gradient-to-br from-[#1FD38D] to-[#00875A]" },
 ];
 
 // status == "pending" 으로 세는 메뉴들 (각 관리 페이지의 "검토 대기" 탭과 같은 기준)

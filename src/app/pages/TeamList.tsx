@@ -320,7 +320,7 @@ export function TeamList() {
       <ScrollRestoration />
 
       <div className="bg-white border-b border-[#F2F4F6]">
-        <div className="max-w-[1100px] mx-auto px-5 pt-10 pb-6">
+        <div className="max-w-[1280px] mx-auto px-5 pt-10 pb-6">
           <div className={`inline-flex items-center gap-2 px-4 py-2 rounded-full mb-4 text-sm font-black ${isBandRoomTab ? "bg-[#F0F9FF] text-[#0EA5E9]" : "bg-[#F5F3FF] text-[#8B5CF6]"}`}>
             {isBandRoomTab ? <Music className="w-4 h-4" /> : <Mic2 className="w-4 h-4" />}
             {isBandRoomTab ? "합주실·연습실" : "외부 사역팀"}
@@ -387,7 +387,7 @@ export function TeamList() {
         </div>
       </div>
 
-      <main className="max-w-[1100px] mx-auto px-5 py-6" key={mainTab}>
+      <main className="max-w-[1280px] mx-auto px-5 py-6" key={mainTab}>
         {isBandRoomTab ? (
           <>
             <div className="flex items-start gap-2.5 p-4 bg-[#F0F9FF] border border-[#E0F2FE] rounded-2xl mb-6">
@@ -606,19 +606,40 @@ export function TeamList() {
               </p>
             </div>
 
-            <div className="flex items-center gap-2 mb-6 overflow-x-auto no-scrollbar">
-              {CATEGORIES.map((cat) => (
-                <button
-                  key={cat}
-                  onClick={() => setActiveCategory(cat)}
-                  className={`shrink-0 px-4 py-2.5 rounded-full text-[13px] font-black transition-all border ${activeCategory === cat
-                    ? "bg-[#191F28] border-[#191F28] text-white"
-                    : "bg-white border-[#E5E8EB] text-[#4E5968] hover:border-[#B0B8C1]"
-                    }`}
-                >
-                  {cat}
-                </button>
-              ))}
+            {/* 분류 선택 - 버튼을 따로따로 두지 않고 회색 바 하나에 모아두고, 고른 칸으로 검은
+                알약이 스르륵 미끄러져 간다(layoutId). 칸마다 팀 수를 같이 보여줘서 바로 이해되게. */}
+            <div className="mb-6 -mx-5 px-5 md:mx-0 md:px-0 overflow-x-auto no-scrollbar">
+              <div role="tablist" aria-label="사역 분류" className="inline-flex min-w-full md:min-w-0 items-center gap-1 p-1.5 bg-[#F2F4F6] rounded-full">
+                {CATEGORIES.map((cat) => {
+                  const selected = activeCategory === cat;
+                  const count = cat === "전체" ? teams.length : teams.filter((t) => t.category === cat).length;
+                  return (
+                    <button
+                      key={cat}
+                      type="button"
+                      role="tab"
+                      aria-selected={selected}
+                      onClick={(e) => {
+                        setActiveCategory(cat);
+                        e.currentTarget.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+                      }}
+                      className="relative shrink-0 flex-1 md:flex-none px-4 md:px-5 py-2.5 rounded-full text-[14px] font-bold whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-[#3182F6]"
+                    >
+                      {selected && (
+                        <motion.span
+                          layoutId="team-category-pill"
+                          transition={{ type: "spring", stiffness: 380, damping: 34 }}
+                          className="absolute inset-0 rounded-full bg-[#191F28] shadow-[0_4px_12px_rgba(25,31,40,0.25)]"
+                        />
+                      )}
+                      <span className={`relative z-10 inline-flex items-center gap-1.5 transition-colors duration-200 ${selected ? "text-white" : "text-[#4E5968] hover:text-[#191F28]"}`}>
+                        {cat}
+                        <span className={`text-[12px] font-bold tabular-nums transition-colors duration-200 ${selected ? "text-white/60" : "text-[#B0B8C1]"}`}>{count}</span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             {loading ? (
@@ -653,7 +674,7 @@ export function TeamList() {
                   </div>
                 </div>
 
-                <div className={viewMode === "card" ? "grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-3 gap-y-4" : "flex flex-col gap-3"}>
+                <div className={viewMode === "card" ? "grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-3 md:gap-x-6 gap-y-10 md:gap-y-14" : "flex flex-col gap-3"}>
                   <AnimatePresence mode="popLayout">
                     {filteredTeams.map((team) => {
                       const style = getCategoryStyle(team.category);
@@ -747,86 +768,53 @@ export function TeamList() {
                         );
                       }
 
+                      // 카드뷰 - 원티드 목록처럼 박스·그림자 없이 둥근 사진 + 글자 3줄(팀명 / 교회 / "·"로 이은 정보).
+                      // 사진 위에는 추천 표시와 유튜브 아이콘만 남기고, 전화는 상세 페이지에서.
+                      const metaParts = [
+                        individualBadge || team.category,
+                        team.isIndividual ? null : formatTeamSize(team.teamSize),
+                        ...equipmentBadges,
+                      ].filter(Boolean);
                       return (
                         <motion.div
                           key={team.id} layout initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
                           onClick={() => navigate(`/teams/${team.id}`)}
-                          className="flex flex-col bg-white rounded-2xl overflow-hidden shadow-[0_4px_16px_rgba(0,0,0,0.04)] hover:shadow-[0_20px_40px_rgba(0,0,0,0.08)] transition-all duration-500 cursor-pointer"
+                          className="group flex flex-col cursor-pointer min-w-0"
                         >
-                          <div className="relative aspect-video overflow-hidden bg-[#F2F4F6]">
-                            {team.posterImage ? (
-                              <img src={team.posterImage} className="w-full h-full object-cover" />
-                            ) : (
-                              <img src="/STAYON_TEAM_COVER_IMAGE.png" className="w-full h-full object-cover" />
+                          <div className="relative aspect-video overflow-hidden rounded-xl bg-[#F2F4F6] ring-1 ring-black/[0.04]">
+                            <img
+                              src={team.posterImage || "/STAYON_TEAM_COVER_IMAGE.png"}
+                              alt={`${team.teamName} ${team.category}`}
+                              className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+                            />
+                            {isBoosted(team) && (
+                              <>
+                                <div className="absolute inset-x-0 top-0 h-12 bg-gradient-to-b from-black/45 to-transparent pointer-events-none" />
+                                <span className="absolute top-2.5 left-3 text-[12px] font-black text-white drop-shadow-sm">🔥 추천</span>
+                              </>
                             )}
-                            <div className="absolute top-2 left-2 right-2 flex flex-row flex-wrap items-center gap-1">
-                              {isBoosted(team) && (
-                                <span className="px-1.5 py-0.5 rounded-md text-[9.5px] font-black shadow-sm bg-[#FFF7ED] text-[#EA580C]">
-                                  🔥 추천
-                                </span>
-                              )}
-                              <span className={`px-1.5 py-0.5 rounded-md text-[9.5px] font-black shadow-sm ${style.bg} ${style.text}`}>
-                                {team.category}
-                              </span>
-                            </div>
                             {team.youtubeUrl && (
                               <a
                                 href={team.youtubeUrl} target="_blank" rel="noopener noreferrer"
                                 onClick={(e) => e.stopPropagation()}
-                                className="absolute top-2 right-2 p-1 bg-white/95 backdrop-blur-md rounded-md shadow-sm hover:bg-white transition-all"
+                                className="absolute top-2 right-2 p-1.5 bg-black/30 backdrop-blur-sm rounded-lg hover:bg-black/50 transition-all"
                                 title="유튜브 채널"
                               >
-                                <PlaySquare className="w-3 h-3 text-[#F04452]" />
-                              </a>
-                            )}
-                            {team.applicantContact && (
-                              <a
-                                href={`tel:${team.applicantContact}`}
-                                onClick={(e) => e.stopPropagation()}
-                                className="absolute bottom-2 right-2 p-1.5 bg-[#191F28] text-white rounded-lg shadow-sm hover:bg-black transition-all active:scale-95"
-                                title="전화 문의"
-                              >
-                                <Phone className="w-3 h-3" />
+                                <PlaySquare className="w-3.5 h-3.5 text-white" />
                               </a>
                             )}
                           </div>
 
-                          <div className="p-2.5 flex flex-col gap-1">
-                            <div className="flex items-center gap-1">
-                              <h3 className="text-[13px] font-black text-[#191F28] line-clamp-1 flex-1 min-w-0">{team.teamName}</h3>
-                            </div>
-                            {individualBadge && (
-                              <span className={`self-start px-1.5 py-0.5 rounded text-[9px] font-black whitespace-nowrap ${style.bg} ${style.text}`}>
-                                {individualBadge}
-                              </span>
-                            )}
-                            {team.hasChurch && (team.churchName || team.churchNamePrivate) && (
-                              <div className="flex items-center gap-1 text-[#8B95A1] font-bold text-[10.5px]">
-                                {team.churchNamePrivate ? (
-                                  <span className="inline-flex items-center gap-0.5 px-1 py-0.5 bg-[#F2F4F6] text-[#6B7684] rounded text-[9.5px] font-black">
-                                    <Lock className="w-2 h-2" /> 비공개
-                                  </span>
-                                ) : (
-                                  <>
-                                    <Church className="w-2.5 h-2.5 shrink-0" />
-                                    <span className="truncate">{team.churchName}</span>
-                                  </>
-                                )}
-                              </div>
-                            )}
-                            <div className="flex items-center gap-1 flex-wrap text-[10.5px] font-bold text-[#4E5968]">
-                              <div className="flex items-center gap-0.5">
-                                <Users className="w-3 h-3 opacity-40" />
-                                {team.isIndividual
-                                  ? (team.category === "세션" ? "개인 세션" : "개인")
-                                  : formatTeamSize(team.teamSize)}
-                              </div>
-                              {equipmentBadges.map((badge) => (
-                                <span key={badge} className="inline-flex items-center gap-0.5 px-1.5 py-0.5 bg-[#F2F4F6] text-[#4E5968] rounded text-[9.5px] font-bold">
-                                  <Speaker className="w-2.5 h-2.5 opacity-40" /> {badge}
-                                </span>
-                              ))}
-                            </div>
+                          <div className="pt-3.5 md:pt-4 px-0.5">
+                            <h3 className="text-[15px] md:text-[17px] font-bold text-[#191F28] leading-snug line-clamp-2 group-hover:underline underline-offset-2">{team.teamName}</h3>
+                            <p className="mt-1 md:mt-1.5 text-[13px] md:text-[14px] text-[#8B95A1] truncate">
+                              {team.hasChurch && team.churchNamePrivate
+                                ? "교회 비공개"
+                                : team.hasChurch && team.churchName
+                                  ? team.churchName
+                                  : team.isIndividual ? "개인" : "팀"}
+                            </p>
+                            <p className="mt-0.5 text-[13px] md:text-[14px] text-[#8B95A1] line-clamp-1">{metaParts.join(" · ")}</p>
                           </div>
                         </motion.div>
                       );

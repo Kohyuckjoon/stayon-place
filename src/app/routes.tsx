@@ -57,6 +57,7 @@ const AdminMissionVenues = lazyPage(() => import("./pages/AdminMissionVenues"), 
 const AdminVenueSuggestions = lazyPage(() => import("./pages/AdminVenueSuggestions"), "AdminVenueSuggestions");
 const AdminMessageTemplates = lazyPage(() => import("./pages/AdminMessageTemplates"), "AdminMessageTemplates");
 const AdminChecklists = lazyPage(() => import("./pages/AdminChecklists"), "AdminChecklists");
+const AdminSocialLinks = lazyPage(() => import("./pages/AdminSocialLinks"), "AdminSocialLinks");
 const VehicleRentalList = lazyPage(() => import("./pages/VehicleRentalList"), "VehicleRentalList");
 const VehicleRentalDetail = lazyPage(() => import("./pages/VehicleRentalDetail"), "VehicleRentalDetail");
 const MissionVenueDetail = lazyPage(() => import("./pages/MissionVenueDetail"), "MissionVenueDetail");
@@ -379,6 +380,7 @@ export const router = createBrowserRouter([
       { path: "venue-suggestions", element: <AdminVenueSuggestions /> },
       { path: "message-templates", element: <AdminMessageTemplates /> },
       { path: "checklists", element: <AdminChecklists /> },
+      { path: "sns", element: <AdminSocialLinks /> },
     ],
   },
 ]);

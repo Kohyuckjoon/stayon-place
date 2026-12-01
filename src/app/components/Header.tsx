@@ -23,9 +23,34 @@ import {
 // import { sendMailNotification } from "../../utils/slackNotify";
 import { getFunctions, httpsCallable } from "firebase/functions";
 import { showAlert } from "../lib/dialog";
+import { SOCIAL_CHANNELS, useSocialLinks, type SocialLinks } from "../lib/socialLinks";
+
+// 스테이온 SNS 채널 - "STAYON 소개" 하위 메뉴 맨 아래와 모바일 메뉴 맨 아래에 아이콘 한 줄로.
+// 주소는 관리자(/admin/sns)에서 입력한 값만 쓰고, 주소가 있는 채널만 보인다.
+function SnsLinks({ links, onNavigate }: { links: SocialLinks; onNavigate?: () => void }) {
+  return (
+    <div className="flex items-center gap-1">
+      {SOCIAL_CHANNELS.filter((sns) => links[sns.key]).map((sns) => (
+        <a
+          key={sns.key}
+          href={links[sns.key]}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={onNavigate}
+          className="group flex-1 max-w-[25%] flex flex-col items-center gap-1.5 py-2 rounded-xl hover:bg-[#F2F4F6] transition-colors"
+        >
+          <span className="w-10 h-10 block transition-transform group-hover:-translate-y-0.5">{sns.mark}</span>
+          <span className="text-[12px] font-bold text-[#4E5968]">{sns.label}</span>
+        </a>
+      ))}
+    </div>
+  );
+}
 
 export function Header() {
   const churchDirectoryEnabled = useFeatureFlag("churchDirectoryEnabled");
+  const socialLinks = useSocialLinks();
+  const hasSocialLinks = !!socialLinks && SOCIAL_CHANNELS.some((c) => socialLinks[c.key]);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isAboutOpen, setIsAboutOpen] = useState(false);
   const [isBoardOpen, setIsBoardOpen] = useState(false);
@@ -354,30 +379,43 @@ export function Header() {
               <div className="relative shrink-0" onMouseEnter={() => setIsAboutOpen(true)} onMouseLeave={() => setIsAboutOpen(false)}>
                 {/* <button className={`flex items-center gap-1.5 px-5 py-2.5 text-[15px] font-bold rounded-2xl transition-all ${isActive("/story") || isActive("/about") || isActive("/safety") ? "text-[#3182F6] bg-[#F2F8FF]" : "text-[#4E5968] hover:bg-[#F9FAFB]"}`}> */}
                 <button className={`flex items-center gap-1.5 px-3.5 py-2.5 text-[14px] font-bold rounded-2xl whitespace-nowrap transition-all ${isActive("/story") || isActive("/about") || isActive("/safety") ? "text-[#3182F6] bg-[#F2F8FF]" : "text-[#4E5968] hover:bg-[#F9FAFB]"}`}>
-                  STAYON 정책
+                  STAYON 소개
                   <ChevronDown className={`w-4 h-4 opacity-50 transition-transform duration-300 ${isAboutOpen ? "rotate-180" : ""}`} />
                 </button>
                 <AnimatePresence>
                   {isAboutOpen && (
-                    <motion.div initial={{ opacity: 0, y: 10, scale: 0.95 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                      className="absolute top-full left-0 mt-2 w-[290px] bg-white rounded-[28px] shadow-[0_24px_54px_rgba(0,0,0,0.08)] border border-[#F2F4F6] p-2"
+                    <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 6 }} transition={{ duration: 0.16, ease: "easeOut" }}
+                      className="absolute top-full left-0 mt-2 w-[290px] bg-white rounded-[20px] shadow-[0_12px_40px_rgba(0,0,0,0.12)] border border-[#E5E8EB]/70 p-1.5 z-50"
                     >
-                      <Link to="/story" className="flex items-center gap-3 p-3 hover:bg-[#F9FAFB] rounded-[16px] transition-colors group">
-                        <div className="w-[34px] h-[34px] bg-[#F2F8FF] rounded-xl flex items-center justify-center group-hover:bg-[#E8F3FF] transition-colors"><BookOpen className="w-5 h-5 text-[#3182F6]" /></div>
-                        <div><div className="text-[15px] font-black text-[#191F28]">STAYON 스토리</div><div className="text-[12px] text-[#8B95A1] font-bold">우리의 가치와 철학</div></div>
+                      <Link to="/story" className="flex items-center gap-3 px-2.5 py-2 hover:bg-[#F2F4F6] active:bg-[#E5E8EB] rounded-xl transition-colors group">
+                        <div className="w-9 h-9 shrink-0 bg-[#F2F8FF] rounded-xl flex items-center justify-center group-hover:bg-[#E8F3FF] transition-colors"><BookOpen className="w-5 h-5 text-[#3182F6]" /></div>
+                        <div><div className="text-[15px] font-bold text-[#191F28] leading-tight">STAYON 스토리</div><div className="text-[13px] text-[#8B95A1] font-medium leading-tight mt-0.5">우리의 가치와 철학</div></div>
+                        <ChevronRight className="w-4 h-4 ml-auto shrink-0 text-[#B0B8C1] opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all" />
                       </Link>
-                      <Link to="/about" className="flex items-center gap-3 p-3 hover:bg-[#F9FAFB] rounded-[16px] transition-colors group">
-                        <div className="w-[34px] h-[34px] bg-[#F2FDF5] rounded-xl flex items-center justify-center group-hover:bg-[#E7F9ED] transition-colors"><ShieldCheck className="w-5 h-5 text-[#2DCA72]" /></div>
-                        <div><div className="text-[15px] font-black text-[#191F28]">검증 시스템</div><div className="text-[12px] text-[#8B95A1] font-bold">안전한 장소 예약</div></div>
+                      <Link to="/about" className="flex items-center gap-3 px-2.5 py-2 hover:bg-[#F2F4F6] active:bg-[#E5E8EB] rounded-xl transition-colors group">
+                        <div className="w-9 h-9 shrink-0 bg-[#F2FDF5] rounded-xl flex items-center justify-center group-hover:bg-[#E7F9ED] transition-colors"><ShieldCheck className="w-5 h-5 text-[#2DCA72]" /></div>
+                        <div><div className="text-[15px] font-bold text-[#191F28] leading-tight">검증 시스템</div><div className="text-[13px] text-[#8B95A1] font-medium leading-tight mt-0.5">안전한 장소 예약</div></div>
+                        <ChevronRight className="w-4 h-4 ml-auto shrink-0 text-[#B0B8C1] opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all" />
                       </Link>
-                      <Link to="/partner" className="flex items-center gap-3 p-3 hover:bg-[#F9FAFB] rounded-[16px] transition-colors group">
-                        <div className="w-[34px] h-[34px] bg-[#F3F4F6] rounded-xl flex items-center justify-center group-hover:bg-[#E5E7EB] transition-colors"><Store className="w-5 h-5 text-[#4E5968]" /></div>
-                        <div><div className="text-[15px] font-black text-[#191F28]">플랫폼 수수료</div><div className="text-[12px] text-[#8B95A1] font-bold">장소 등록자 안내</div></div>
+                      <Link to="/partner" className="flex items-center gap-3 px-2.5 py-2 hover:bg-[#F2F4F6] active:bg-[#E5E8EB] rounded-xl transition-colors group">
+                        <div className="w-9 h-9 shrink-0 bg-[#F3F4F6] rounded-xl flex items-center justify-center group-hover:bg-[#E5E7EB] transition-colors"><Store className="w-5 h-5 text-[#4E5968]" /></div>
+                        <div><div className="text-[15px] font-bold text-[#191F28] leading-tight">플랫폼 수수료</div><div className="text-[13px] text-[#8B95A1] font-medium leading-tight mt-0.5">장소 등록자 안내</div></div>
+                        <ChevronRight className="w-4 h-4 ml-auto shrink-0 text-[#B0B8C1] opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all" />
                       </Link>
-                      <Link to="/safety" className="flex items-center gap-3 p-3 hover:bg-[#F9FAFB] rounded-[16px] transition-colors group">
-                        <div className="w-[34px] h-[34px] bg-[#FFF8F2] rounded-xl flex items-center justify-center group-hover:bg-[#FFEFDE] transition-colors"><CreditCard className="w-5 h-5 text-[#FF8E21]" /></div>
-                        <div><div className="text-[15px] font-black text-[#191F28]">환불 정책</div><div className="text-[12px] text-[#8B95A1] font-bold">투명한 취소 안내</div></div>
+                      <Link to="/safety" className="flex items-center gap-3 px-2.5 py-2 hover:bg-[#F2F4F6] active:bg-[#E5E8EB] rounded-xl transition-colors group">
+                        <div className="w-9 h-9 shrink-0 bg-[#FFF8F2] rounded-xl flex items-center justify-center group-hover:bg-[#FFEFDE] transition-colors"><CreditCard className="w-5 h-5 text-[#FF8E21]" /></div>
+                        <div><div className="text-[15px] font-bold text-[#191F28] leading-tight">환불 정책</div><div className="text-[13px] text-[#8B95A1] font-medium leading-tight mt-0.5">투명한 취소 안내</div></div>
+                        <ChevronRight className="w-4 h-4 ml-auto shrink-0 text-[#B0B8C1] opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all" />
                       </Link>
+                      {hasSocialLinks && socialLinks && (
+                        <>
+                          <div className="h-px bg-[#F2F4F6] my-1 mx-2.5" />
+                          <p className="px-2.5 pt-1.5 text-[12px] font-bold text-[#8B95A1]">스테이온 소식 받아보기</p>
+                          <div className="px-1 pb-1">
+                            <SnsLinks links={socialLinks} />
+                          </div>
+                        </>
+                      )}
                     </motion.div>
                   )}
                 </AnimatePresence>
@@ -391,16 +429,18 @@ export function Header() {
                 </button>
                 <AnimatePresence>
                   {isVenueMenuOpen && (
-                    <motion.div initial={{ opacity: 0, y: 10, scale: 0.95 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                      className="absolute top-full left-0 mt-2 w-[260px] bg-white rounded-[28px] shadow-[0_24px_54px_rgba(0,0,0,0.08)] border border-[#F2F4F6] p-2"
+                    <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 6 }} transition={{ duration: 0.16, ease: "easeOut" }}
+                      className="absolute top-full left-0 mt-2 w-[260px] bg-white rounded-[20px] shadow-[0_12px_40px_rgba(0,0,0,0.12)] border border-[#E5E8EB]/70 p-1.5 z-50"
                     >
-                      <Link to="/venues" className="flex items-center gap-3 p-3 hover:bg-[#F9FAFB] rounded-[16px] transition-colors group">
-                        <div className="w-[34px] h-[34px] bg-[#F2F8FF] rounded-xl flex items-center justify-center group-hover:bg-[#E8F3FF]"><MapPin className="w-5 h-5 text-[#3182F6]" /></div>
-                        <div><div className="text-[15px] font-black text-[#191F28]">수련회 장소 검색</div><div className="text-[12px] text-[#8B95A1] font-bold">인원과 목적에 맞는 곳</div></div>
+                      <Link to="/venues" className="flex items-center gap-3 px-2.5 py-2 hover:bg-[#F2F4F6] active:bg-[#E5E8EB] rounded-xl transition-colors group">
+                        <div className="w-9 h-9 shrink-0 bg-[#F2F8FF] rounded-xl flex items-center justify-center group-hover:bg-[#E8F3FF]"><MapPin className="w-5 h-5 text-[#3182F6]" /></div>
+                        <div><div className="text-[15px] font-bold text-[#191F28] leading-tight">수련회 장소 검색</div><div className="text-[13px] text-[#8B95A1] font-medium leading-tight mt-0.5">인원과 목적에 맞는 곳</div></div>
+                        <ChevronRight className="w-4 h-4 ml-auto shrink-0 text-[#B0B8C1] opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all" />
                       </Link>
-                      <Link to="/venues?category=mission" className="flex items-center gap-3 p-3 hover:bg-[#F9FAFB] rounded-[16px] transition-colors group">
-                        <div className="w-[34px] h-[34px] bg-[#EFF6FF] rounded-xl flex items-center justify-center group-hover:bg-[#DBEAFE]"><Compass className="w-5 h-5 text-[#2563EB]" /></div>
-                        <div><div className="text-[15px] font-black text-[#191F28]">국내 선교 장소 검색</div><div className="text-[12px] text-[#8B95A1] font-bold">선교지 협력·봉사 연결</div></div>
+                      <Link to="/venues?category=mission" className="flex items-center gap-3 px-2.5 py-2 hover:bg-[#F2F4F6] active:bg-[#E5E8EB] rounded-xl transition-colors group">
+                        <div className="w-9 h-9 shrink-0 bg-[#EFF6FF] rounded-xl flex items-center justify-center group-hover:bg-[#DBEAFE]"><Compass className="w-5 h-5 text-[#2563EB]" /></div>
+                        <div><div className="text-[15px] font-bold text-[#191F28] leading-tight">국내 선교 장소 검색</div><div className="text-[13px] text-[#8B95A1] font-medium leading-tight mt-0.5">선교지 협력·봉사 연결</div></div>
+                        <ChevronRight className="w-4 h-4 ml-auto shrink-0 text-[#B0B8C1] opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all" />
                       </Link>
                       {/* 연합 수련회 장소 - 아직 오픈 전이라 주석 처리. 클릭하면 우측으로
                           2차 서브메뉴(연합 캠프 수련회 정보 / STAYON 국내 연합 캠프)가 펼쳐지는
@@ -409,12 +449,12 @@ export function Header() {
                         <button
                           type="button"
                           onClick={() => setIsUnionCampSubOpen((prev) => !prev)}
-                          className="w-full flex items-center gap-3 p-3 hover:bg-[#F9FAFB] rounded-[16px] transition-colors group"
+                          className="w-full flex items-center gap-3 px-2.5 py-2 hover:bg-[#F2F4F6] active:bg-[#E5E8EB] rounded-xl transition-colors group"
                         >
-                          <div className="w-[34px] h-[34px] bg-[#FAF5FF] rounded-xl flex items-center justify-center group-hover:bg-[#F3E8FF] shrink-0"><Users className="w-5 h-5 text-[#9333EA]" /></div>
+                          <div className="w-9 h-9 shrink-0 bg-[#FAF5FF] rounded-xl flex items-center justify-center group-hover:bg-[#F3E8FF] shrink-0"><Users className="w-5 h-5 text-[#9333EA]" /></div>
                           <div className="flex-1 text-left min-w-0">
-                            <div className="text-[15px] font-black text-[#191F28]">연합 수련회 장소</div>
-                            <div className="text-[12px] text-[#8B95A1] font-bold">여러 교회가 함께하는 캠프</div>
+                            <div className="text-[15px] font-bold text-[#191F28] leading-tight">연합 수련회 장소</div>
+                            <div className="text-[13px] text-[#8B95A1] font-medium leading-tight mt-0.5">여러 교회가 함께하는 캠프</div>
                           </div>
                           <ChevronRight className={`w-4 h-4 text-[#ADB5BD] shrink-0 transition-transform ${isUnionCampSubOpen ? "rotate-90" : ""}`} />
                         </button>
@@ -422,22 +462,22 @@ export function Header() {
                           {isUnionCampSubOpen && (
                             <motion.div
                               initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -8 }}
-                              className="absolute left-full top-0 ml-2 w-[240px] bg-white rounded-[24px] shadow-[0_24px_54px_rgba(0,0,0,0.08)] border border-[#F2F4F6] p-2"
+                              className="absolute left-full top-0 ml-2 w-[240px] bg-white rounded-[20px] shadow-[0_12px_40px_rgba(0,0,0,0.12)] border border-[#E5E8EB]/70 p-1.5 z-50"
                             >
                               <Link
                                 to="/union-camp-info"
                                 onClick={() => { setIsVenueMenuOpen(false); setIsUnionCampSubOpen(false); }}
-                                className="flex items-center gap-3 p-3 hover:bg-[#F9FAFB] rounded-[16px] transition-colors group"
+                                className="flex items-center gap-3 px-2.5 py-2 hover:bg-[#F2F4F6] active:bg-[#E5E8EB] rounded-xl transition-colors group"
                               >
-                                <div className="w-[34px] h-[34px] bg-[#FAF5FF] rounded-xl flex items-center justify-center group-hover:bg-[#F3E8FF] shrink-0"><Info className="w-5 h-5 text-[#9333EA]" /></div>
+                                <div className="w-9 h-9 shrink-0 bg-[#FAF5FF] rounded-xl flex items-center justify-center group-hover:bg-[#F3E8FF] shrink-0"><Info className="w-5 h-5 text-[#9333EA]" /></div>
                                 <div><div className="text-[14px] font-black text-[#191F28]">연합 캠프 수련회 정보</div><div className="text-[11px] text-[#8B95A1] font-bold">정보 제공</div></div>
                               </Link>
                               <Link
                                 to="/stayon-union-camp"
                                 onClick={() => { setIsVenueMenuOpen(false); setIsUnionCampSubOpen(false); }}
-                                className="flex items-center gap-3 p-3 hover:bg-[#F9FAFB] rounded-[16px] transition-colors group"
+                                className="flex items-center gap-3 px-2.5 py-2 hover:bg-[#F2F4F6] active:bg-[#E5E8EB] rounded-xl transition-colors group"
                               >
-                                <div className="w-[34px] h-[34px] bg-[#FAF5FF] rounded-xl flex items-center justify-center group-hover:bg-[#F3E8FF] shrink-0"><Sparkles className="w-5 h-5 text-[#9333EA]" /></div>
+                                <div className="w-9 h-9 shrink-0 bg-[#FAF5FF] rounded-xl flex items-center justify-center group-hover:bg-[#F3E8FF] shrink-0"><Sparkles className="w-5 h-5 text-[#9333EA]" /></div>
                                 <div><div className="text-[14px] font-black text-[#191F28]">STAYON 국내 연합 캠프</div><div className="text-[11px] text-[#8B95A1] font-bold">스테이온이 직접 준비</div></div>
                               </Link>
                             </motion.div>
@@ -445,19 +485,22 @@ export function Header() {
                         </AnimatePresence>
                       </div>
                       */}
-                      <Link to="/teams?category=bandroom" className="flex items-center gap-3 p-3 hover:bg-[#F9FAFB] rounded-[16px] transition-colors group">
-                        <div className="w-[34px] h-[34px] bg-[#F0F9FF] rounded-xl flex items-center justify-center group-hover:bg-[#E0F2FE]"><Music className="w-5 h-5 text-[#0EA5E9]" /></div>
-                        <div><div className="text-[15px] font-black text-[#191F28]">합주실·연습실 찾기</div><div className="text-[12px] text-[#8B95A1] font-bold">연습·합주 공간 대여</div></div>
+                      <Link to="/teams?category=bandroom" className="flex items-center gap-3 px-2.5 py-2 hover:bg-[#F2F4F6] active:bg-[#E5E8EB] rounded-xl transition-colors group">
+                        <div className="w-9 h-9 shrink-0 bg-[#F0F9FF] rounded-xl flex items-center justify-center group-hover:bg-[#E0F2FE]"><Music className="w-5 h-5 text-[#0EA5E9]" /></div>
+                        <div><div className="text-[15px] font-bold text-[#191F28] leading-tight">합주실·연습실 찾기</div><div className="text-[13px] text-[#8B95A1] font-medium leading-tight mt-0.5">연습·합주 공간 대여</div></div>
+                        <ChevronRight className="w-4 h-4 ml-auto shrink-0 text-[#B0B8C1] opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all" />
                       </Link>
                       {churchDirectoryEnabled && (
-                        <Link to="/churches" className="flex items-center gap-3 p-3 hover:bg-[#F9FAFB] rounded-[16px] transition-colors group">
-                          <div className="w-[34px] h-[34px] bg-[#ECFDF5] rounded-xl flex items-center justify-center group-hover:bg-[#D1FAE5]"><Church className="w-5 h-5 text-[#10B981]" /></div>
-                          <div><div className="text-[15px] font-black text-[#191F28]">전국 교회 찾기</div><div className="text-[12px] text-[#8B95A1] font-bold">지역별로 우리 교회 알아보기</div></div>
+                        <Link to="/churches" className="flex items-center gap-3 px-2.5 py-2 hover:bg-[#F2F4F6] active:bg-[#E5E8EB] rounded-xl transition-colors group">
+                          <div className="w-9 h-9 shrink-0 bg-[#ECFDF5] rounded-xl flex items-center justify-center group-hover:bg-[#D1FAE5]"><Church className="w-5 h-5 text-[#10B981]" /></div>
+                          <div><div className="text-[15px] font-bold text-[#191F28] leading-tight">전국 교회 찾기</div><div className="text-[13px] text-[#8B95A1] font-medium leading-tight mt-0.5">지역별로 우리 교회 알아보기</div></div>
+                          <ChevronRight className="w-4 h-4 ml-auto shrink-0 text-[#B0B8C1] opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all" />
                         </Link>
                       )}
-                      <Link to="/booking-guide" className="flex items-center gap-3 p-3 hover:bg-[#F9FAFB] rounded-[16px] transition-colors group">
-                        <div className="w-[34px] h-[34px] bg-[#F2FDF5] rounded-xl flex items-center justify-center group-hover:bg-[#E7F9ED]"><CheckCircle2 className="w-5 h-5 text-[#2DCA72]" /></div>
-                        <div><div className="text-[15px] font-black text-[#191F28]">예약 절차 가이드</div><div className="text-[12px] text-[#8B95A1] font-bold">안전하고 쉬운 예약법</div></div>
+                      <Link to="/booking-guide" className="flex items-center gap-3 px-2.5 py-2 hover:bg-[#F2F4F6] active:bg-[#E5E8EB] rounded-xl transition-colors group">
+                        <div className="w-9 h-9 shrink-0 bg-[#F2FDF5] rounded-xl flex items-center justify-center group-hover:bg-[#E7F9ED]"><CheckCircle2 className="w-5 h-5 text-[#2DCA72]" /></div>
+                        <div><div className="text-[15px] font-bold text-[#191F28] leading-tight">예약 절차 가이드</div><div className="text-[13px] text-[#8B95A1] font-medium leading-tight mt-0.5">안전하고 쉬운 예약법</div></div>
+                        <ChevronRight className="w-4 h-4 ml-auto shrink-0 text-[#B0B8C1] opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all" />
                       </Link>
                     </motion.div>
                   )}
@@ -472,22 +515,25 @@ export function Header() {
                 </button>
                 <AnimatePresence>
                   {isSuppliesMenuOpen && (
-                    <motion.div initial={{ opacity: 0, y: 10, scale: 0.95 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                      className="absolute top-full left-0 mt-2 w-[240px] bg-white rounded-[28px] shadow-[0_24px_54px_rgba(0,0,0,0.08)] border border-[#F2F4F6] p-2"
+                    <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 6 }} transition={{ duration: 0.16, ease: "easeOut" }}
+                      className="absolute top-full left-0 mt-2 w-[240px] bg-white rounded-[20px] shadow-[0_12px_40px_rgba(0,0,0,0.12)] border border-[#E5E8EB]/70 p-1.5 z-50"
                     >
-                      <Link to="/goods" className="flex items-center gap-3 p-3 hover:bg-[#F9FAFB] rounded-[16px] transition-colors group">
-                        <div className="w-[34px] h-[34px] bg-[#FFFBEB] rounded-xl flex items-center justify-center group-hover:bg-[#FEF3C7]"><Gift className="w-5 h-5 text-[#F59E0B]" /></div>
-                        <div><div className="text-[15px] font-black text-[#191F28]">굿즈 매장 찾기</div><div className="text-[12px] text-[#8B95A1] font-bold">수련회 굿즈·기념품 업체</div></div>
+                      <Link to="/goods" className="flex items-center gap-3 px-2.5 py-2 hover:bg-[#F2F4F6] active:bg-[#E5E8EB] rounded-xl transition-colors group">
+                        <div className="w-9 h-9 shrink-0 bg-[#FFFBEB] rounded-xl flex items-center justify-center group-hover:bg-[#FEF3C7]"><Gift className="w-5 h-5 text-[#F59E0B]" /></div>
+                        <div><div className="text-[15px] font-bold text-[#191F28] leading-tight">굿즈 매장 찾기</div><div className="text-[13px] text-[#8B95A1] font-medium leading-tight mt-0.5">수련회 굿즈·기념품 업체</div></div>
+                        <ChevronRight className="w-4 h-4 ml-auto shrink-0 text-[#B0B8C1] opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all" />
                       </Link>
-                      <Link to="/shirts" className="flex items-center gap-3 p-3 hover:bg-[#F9FAFB] rounded-[16px] transition-colors group">
-                        <div className="w-[34px] h-[34px] bg-[#FDF2F8] rounded-xl flex items-center justify-center group-hover:bg-[#FCE7F3]"><Shirt className="w-5 h-5 text-[#EC4899]" /></div>
-                        <div><div className="text-[15px] font-black text-[#191F28]">단체티 업체 찾기</div><div className="text-[12px] text-[#8B95A1] font-bold">수련회 티셔츠·기념품 제작</div></div>
+                      <Link to="/shirts" className="flex items-center gap-3 px-2.5 py-2 hover:bg-[#F2F4F6] active:bg-[#E5E8EB] rounded-xl transition-colors group">
+                        <div className="w-9 h-9 shrink-0 bg-[#FDF2F8] rounded-xl flex items-center justify-center group-hover:bg-[#FCE7F3]"><Shirt className="w-5 h-5 text-[#EC4899]" /></div>
+                        <div><div className="text-[15px] font-bold text-[#191F28] leading-tight">단체티 업체 찾기</div><div className="text-[13px] text-[#8B95A1] font-medium leading-tight mt-0.5">수련회 티셔츠·기념품 제작</div></div>
+                        <ChevronRight className="w-4 h-4 ml-auto shrink-0 text-[#B0B8C1] opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all" />
                       </Link>
                       {/* 차량·버스 대여 - 서비스 오픈 전이라 일단 노출만 막음. 라우트는 살아있어서
                           /vehicles로 직접 접근은 계속 가능. */}
-                      {/* <Link to="/vehicles" className="flex items-center gap-3 p-3 hover:bg-[#F9FAFB] rounded-[16px] transition-colors group">
-                        <div className="w-[34px] h-[34px] bg-[#EEF2FF] rounded-xl flex items-center justify-center group-hover:bg-[#E0E7FF]"><Bus className="w-5 h-5 text-[#6366F1]" /></div>
-                        <div><div className="text-[15px] font-black text-[#191F28]">차량·버스 대여 찾기</div><div className="text-[12px] text-[#8B95A1] font-bold">수련회 이동 차량 업체</div></div>
+                      {/* <Link to="/vehicles" className="flex items-center gap-3 px-2.5 py-2 hover:bg-[#F2F4F6] active:bg-[#E5E8EB] rounded-xl transition-colors group">
+                        <div className="w-9 h-9 shrink-0 bg-[#EEF2FF] rounded-xl flex items-center justify-center group-hover:bg-[#E0E7FF]"><Bus className="w-5 h-5 text-[#6366F1]" /></div>
+                        <div><div className="text-[15px] font-bold text-[#191F28] leading-tight">차량·버스 대여 찾기</div><div className="text-[13px] text-[#8B95A1] font-medium leading-tight mt-0.5">수련회 이동 차량 업체</div></div>
+                        <ChevronRight className="w-4 h-4 ml-auto shrink-0 text-[#B0B8C1] opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all" />
                       </Link> */}
                     </motion.div>
                   )}
@@ -501,36 +547,40 @@ export function Header() {
                 </button>
                 <AnimatePresence>
                   {isPlannerMenuOpen && (
-                    <motion.div initial={{ opacity: 0, y: 10, scale: 0.95 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                      className="absolute top-full left-0 mt-2 w-[240px] bg-white rounded-[28px] shadow-[0_24px_54px_rgba(0,0,0,0.08)] border border-[#F2F4F6] p-2"
+                    <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 6 }} transition={{ duration: 0.16, ease: "easeOut" }}
+                      className="absolute top-full left-0 mt-2 w-[240px] bg-white rounded-[20px] shadow-[0_12px_40px_rgba(0,0,0,0.12)] border border-[#E5E8EB]/70 p-1.5 z-50"
                     >
-                      <Link to="/checklist/new" className="flex items-center gap-3 p-3 hover:bg-[#F9FAFB] rounded-[16px] transition-colors group">
-                        <div className="w-[34px] h-[34px] bg-[#FFF8E8] rounded-xl flex items-center justify-center group-hover:bg-[#FFF0CC]"><ClipboardCheck className="w-5 h-5 text-[#F2994A]" /></div>
-                        <div><div className="text-[15px] font-black text-[#191F28]">사전답사 체크리스트</div><div className="text-[12px] text-[#8B95A1] font-bold">답사 준비 체크하기</div></div>
+                      <Link to="/checklist/new" className="flex items-center gap-3 px-2.5 py-2 hover:bg-[#F2F4F6] active:bg-[#E5E8EB] rounded-xl transition-colors group">
+                        <div className="w-9 h-9 shrink-0 bg-[#FFF8E8] rounded-xl flex items-center justify-center group-hover:bg-[#FFF0CC]"><ClipboardCheck className="w-5 h-5 text-[#F2994A]" /></div>
+                        <div><div className="text-[15px] font-bold text-[#191F28] leading-tight">사전답사 체크리스트</div><div className="text-[13px] text-[#8B95A1] font-medium leading-tight mt-0.5">답사 준비 체크하기</div></div>
+                        <ChevronRight className="w-4 h-4 ml-auto shrink-0 text-[#B0B8C1] opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all" />
                       </Link>
-                      <Link to="/planner" className="flex items-center gap-3 p-3 hover:bg-[#F9FAFB] rounded-[16px] transition-colors group">
-                        <div className="w-[34px] h-[34px] bg-[#F2F8FF] rounded-xl flex items-center justify-center group-hover:bg-[#E8F3FF]"><LayoutDashboard className="w-5 h-5 text-[#3182F6]" /></div>
-                        <div><div className="text-[15px] font-black text-[#191F28]">스마트 플래너</div><div className="text-[12px] text-[#8B95A1] font-bold">최저가 비교하기</div></div>
+                      <Link to="/planner" className="flex items-center gap-3 px-2.5 py-2 hover:bg-[#F2F4F6] active:bg-[#E5E8EB] rounded-xl transition-colors group">
+                        <div className="w-9 h-9 shrink-0 bg-[#F2F8FF] rounded-xl flex items-center justify-center group-hover:bg-[#E8F3FF]"><LayoutDashboard className="w-5 h-5 text-[#3182F6]" /></div>
+                        <div><div className="text-[15px] font-bold text-[#191F28] leading-tight">스마트 플래너</div><div className="text-[13px] text-[#8B95A1] font-medium leading-tight mt-0.5">최저가 비교하기</div></div>
+                        <ChevronRight className="w-4 h-4 ml-auto shrink-0 text-[#B0B8C1] opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all" />
                       </Link>
-                      <Link to="/smart-planner" className="flex items-center gap-3 p-3 hover:bg-[#F9FAFB] rounded-[16px] transition-colors group">
-                        <div className="w-[34px] h-[34px] bg-[#F2FDF5] rounded-xl flex items-center justify-center group-hover:bg-[#E7F9ED]"><BookOpen className="w-5 h-5 text-[#2DCA72]" /></div>
-                        <div><div className="text-[15px] font-black text-[#191F28]">일정표 플래너</div><div className="text-[12px] text-[#8B95A1] font-bold">일정표 만들고 배포하기</div></div>
+                      <Link to="/smart-planner" className="flex items-center gap-3 px-2.5 py-2 hover:bg-[#F2F4F6] active:bg-[#E5E8EB] rounded-xl transition-colors group">
+                        <div className="w-9 h-9 shrink-0 bg-[#F2FDF5] rounded-xl flex items-center justify-center group-hover:bg-[#E7F9ED]"><BookOpen className="w-5 h-5 text-[#2DCA72]" /></div>
+                        <div><div className="text-[15px] font-bold text-[#191F28] leading-tight">일정표 플래너</div><div className="text-[13px] text-[#8B95A1] font-medium leading-tight mt-0.5">일정표 만들고 배포하기</div></div>
+                        <ChevronRight className="w-4 h-4 ml-auto shrink-0 text-[#B0B8C1] opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all" />
                       </Link>
                       {/* 예산 플래너 - 기능 준비 중이라 이동 없이 "준비중" 배지 + 낮은 불투명도로만 표시
                           (상단 "음향 시공 문의"와 같은 비활성 처리 방식). */}
-                      <div aria-disabled="true" className="flex items-center gap-3 p-3 rounded-[16px] cursor-not-allowed select-none opacity-50">
-                        <div className="w-[34px] h-[34px] bg-[#F2F4F6] rounded-xl flex items-center justify-center"><Wallet className="w-5 h-5 text-[#8B95A1]" /></div>
+                      <div aria-disabled="true" className="flex items-center gap-3 px-2.5 py-2 rounded-xl cursor-not-allowed select-none opacity-50">
+                        <div className="w-9 h-9 shrink-0 bg-[#F2F4F6] rounded-xl flex items-center justify-center"><Wallet className="w-5 h-5 text-[#8B95A1]" /></div>
                         <div>
-                          <div className="flex items-center gap-1.5 text-[15px] font-black text-[#191F28]">
+                          <div className="flex items-center gap-1.5 text-[15px] font-bold text-[#191F28] leading-tight">
                             예산 플래너
                             <span className="px-1.5 py-0.5 bg-[#E5E8EB] text-[#8B95A1] rounded-full text-[10px] font-black">준비중</span>
                           </div>
-                          <div className="text-[12px] text-[#8B95A1] font-bold">준비 중인 기능이에요</div>
+                          <div className="text-[13px] text-[#8B95A1] font-medium leading-tight mt-0.5">준비 중인 기능이에요</div>
                         </div>
                       </div>
-                      <Link to="/programs" className="flex items-center gap-3 p-3 hover:bg-[#F9FAFB] rounded-[16px] transition-colors group">
-                        <div className="w-[34px] h-[34px] bg-[#F0FDFA] rounded-xl flex items-center justify-center group-hover:bg-[#CCFBF1]"><CalendarDays className="w-5 h-5 text-[#0D9488]" /></div>
-                        <div><div className="text-[15px] font-black text-[#191F28]">교회 프로그램</div><div className="text-[12px] text-[#8B95A1] font-bold">레크리에이션 아이디어 얻기</div></div>
+                      <Link to="/programs" className="flex items-center gap-3 px-2.5 py-2 hover:bg-[#F2F4F6] active:bg-[#E5E8EB] rounded-xl transition-colors group">
+                        <div className="w-9 h-9 shrink-0 bg-[#F0FDFA] rounded-xl flex items-center justify-center group-hover:bg-[#CCFBF1]"><CalendarDays className="w-5 h-5 text-[#0D9488]" /></div>
+                        <div><div className="text-[15px] font-bold text-[#191F28] leading-tight">교회 프로그램</div><div className="text-[13px] text-[#8B95A1] font-medium leading-tight mt-0.5">레크리에이션 아이디어 얻기</div></div>
+                        <ChevronRight className="w-4 h-4 ml-auto shrink-0 text-[#B0B8C1] opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all" />
                       </Link>
                     </motion.div>
                   )}
@@ -551,8 +601,8 @@ export function Header() {
                     >
                       {boardItems.map((item) => (
                         <Link key={item.path} to={item.path} className="flex items-center gap-3 p-3 hover:bg-[#F9FAFB] rounded-[14px] transition-colors">
-                          <div className="w-[34px] h-[34px] bg-[#F2F8FF] rounded-xl flex items-center justify-center">{item.icon}</div>
-                          <div className="text-[15px] font-black text-[#191F28]">{item.name}</div>
+                          <div className="w-9 h-9 shrink-0 bg-[#F2F8FF] rounded-xl flex items-center justify-center">{item.icon}</div>
+                          <div className="text-[15px] font-bold text-[#191F28] leading-tight">{item.name}</div>
                         </Link>
                       ))}
                     </motion.div>
@@ -697,51 +747,59 @@ export function Header() {
                   </button>
                   <AnimatePresence>
                     {isRegisterMenuOpen && (
-                      <motion.div initial={{ opacity: 0, y: 10, scale: 0.95 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                        className="absolute top-full right-0 mt-2 w-[240px] bg-white rounded-[24px] shadow-[0_24px_54px_rgba(0,0,0,0.08)] border border-[#F2F4F6] p-2"
+                      <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 6 }} transition={{ duration: 0.16, ease: "easeOut" }}
+                        className="absolute top-full right-0 mt-2 w-[240px] bg-white rounded-[20px] shadow-[0_12px_40px_rgba(0,0,0,0.12)] border border-[#E5E8EB]/70 p-1.5 z-50"
                       >
-                        <p className="px-3 pt-2 pb-1 text-[10.5px] font-black text-[#B0B8C1] uppercase tracking-wider">공간</p>
-                        <Link to="/register" className="flex items-center gap-3 p-3 hover:bg-[#F9FAFB] rounded-[14px] transition-colors group">
-                          <div className="w-[34px] h-[34px] bg-[#F2F8FF] rounded-xl flex items-center justify-center group-hover:bg-[#E8F3FF]"><PlusSquare className="w-5 h-5 text-[#3182F6]" /></div>
-                          <div><div className="text-[15px] font-black text-[#191F28]">장소 등록 문의</div><div className="text-[12px] text-[#8B95A1] font-bold">수양관/예배당 등록</div></div>
+                        <p className="px-2.5 pt-2 pb-1 text-[12px] font-bold text-[#8B95A1]">공간</p>
+                        <Link to="/register" className="flex items-center gap-3 px-2.5 py-2 hover:bg-[#F2F4F6] active:bg-[#E5E8EB] rounded-xl transition-colors group">
+                          <div className="w-9 h-9 shrink-0 bg-[#F2F8FF] rounded-xl flex items-center justify-center group-hover:bg-[#E8F3FF]"><PlusSquare className="w-5 h-5 text-[#3182F6]" /></div>
+                          <div><div className="text-[15px] font-bold text-[#191F28] leading-tight">장소 등록 문의</div><div className="text-[13px] text-[#8B95A1] font-medium leading-tight mt-0.5">수양관/예배당 등록</div></div>
+                          <ChevronRight className="w-4 h-4 ml-auto shrink-0 text-[#B0B8C1] opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all" />
                         </Link>
-                        <Link to="/mission-register" className="flex items-center gap-3 p-3 hover:bg-[#F9FAFB] rounded-[14px] transition-colors group">
-                          <div className="w-[34px] h-[34px] bg-[#EFF6FF] rounded-xl flex items-center justify-center group-hover:bg-[#DBEAFE]"><Compass className="w-5 h-5 text-[#2563EB]" /></div>
-                          <div><div className="text-[15px] font-black text-[#191F28]">국내 선교 장소 등록</div><div className="text-[12px] text-[#8B95A1] font-bold">국내 선교 장소 등록 문의</div></div>
+                        <Link to="/mission-register" className="flex items-center gap-3 px-2.5 py-2 hover:bg-[#F2F4F6] active:bg-[#E5E8EB] rounded-xl transition-colors group">
+                          <div className="w-9 h-9 shrink-0 bg-[#EFF6FF] rounded-xl flex items-center justify-center group-hover:bg-[#DBEAFE]"><Compass className="w-5 h-5 text-[#2563EB]" /></div>
+                          <div><div className="text-[15px] font-bold text-[#191F28] leading-tight">국내 선교 장소 등록</div><div className="text-[13px] text-[#8B95A1] font-medium leading-tight mt-0.5">국내 선교 장소 등록 문의</div></div>
+                          <ChevronRight className="w-4 h-4 ml-auto shrink-0 text-[#B0B8C1] opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all" />
                         </Link>
-                        <Link to="/band-room-register" className="flex items-center gap-3 p-3 hover:bg-[#F9FAFB] rounded-[14px] transition-colors group">
-                          <div className="w-[34px] h-[34px] bg-[#F0F9FF] rounded-xl flex items-center justify-center group-hover:bg-[#E0F2FE]"><Music className="w-5 h-5 text-[#0EA5E9]" /></div>
-                          <div><div className="text-[15px] font-black text-[#191F28]">합주실·연습실 등록 문의</div><div className="text-[12px] text-[#8B95A1] font-bold">외부사역 합주실/연습·녹음실</div></div>
+                        <Link to="/band-room-register" className="flex items-center gap-3 px-2.5 py-2 hover:bg-[#F2F4F6] active:bg-[#E5E8EB] rounded-xl transition-colors group">
+                          <div className="w-9 h-9 shrink-0 bg-[#F0F9FF] rounded-xl flex items-center justify-center group-hover:bg-[#E0F2FE]"><Music className="w-5 h-5 text-[#0EA5E9]" /></div>
+                          <div><div className="text-[15px] font-bold text-[#191F28] leading-tight">합주실·연습실 등록 문의</div><div className="text-[13px] text-[#8B95A1] font-medium leading-tight mt-0.5">외부사역 합주실/연습·녹음실</div></div>
+                          <ChevronRight className="w-4 h-4 ml-auto shrink-0 text-[#B0B8C1] opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all" />
                         </Link>
                         {churchDirectoryEnabled && (
-                          <Link to="/church-register" className="flex items-center gap-3 p-3 hover:bg-[#F9FAFB] rounded-[14px] transition-colors group">
-                            <div className="w-[34px] h-[34px] bg-[#ECFDF5] rounded-xl flex items-center justify-center group-hover:bg-[#D1FAE5]"><Church className="w-5 h-5 text-[#10B981]" /></div>
-                            <div><div className="text-[15px] font-black text-[#191F28]">전국 교회 등록하기</div><div className="text-[12px] text-[#8B95A1] font-bold">우리 교회 알리기</div></div>
+                          <Link to="/church-register" className="flex items-center gap-3 px-2.5 py-2 hover:bg-[#F2F4F6] active:bg-[#E5E8EB] rounded-xl transition-colors group">
+                            <div className="w-9 h-9 shrink-0 bg-[#ECFDF5] rounded-xl flex items-center justify-center group-hover:bg-[#D1FAE5]"><Church className="w-5 h-5 text-[#10B981]" /></div>
+                            <div><div className="text-[15px] font-bold text-[#191F28] leading-tight">전국 교회 등록하기</div><div className="text-[13px] text-[#8B95A1] font-medium leading-tight mt-0.5">우리 교회 알리기</div></div>
+                            <ChevronRight className="w-4 h-4 ml-auto shrink-0 text-[#B0B8C1] opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all" />
                           </Link>
                         )}
 
-                        <div className="h-[1px] bg-[#F2F4F6] my-1.5" />
-                        <p className="px-3 pt-1 pb-1 text-[10.5px] font-black text-[#B0B8C1] uppercase tracking-wider">사역팀</p>
-                        <Link to="/team-register" className="flex items-center gap-3 p-3 hover:bg-[#F9FAFB] rounded-[14px] transition-colors group">
-                          <div className="w-[34px] h-[34px] bg-[#F5F3FF] rounded-xl flex items-center justify-center group-hover:bg-[#EDE9FE]"><Mic2 className="w-5 h-5 text-[#8B5CF6]" /></div>
-                          <div><div className="text-[15px] font-black text-[#191F28]">외부 사역팀 등록 문의</div><div className="text-[12px] text-[#8B95A1] font-bold">찬양팀/찬양사역자 섭외 등록</div></div>
+                        <div className="h-px bg-[#F2F4F6] my-1 mx-2.5" />
+                        <p className="px-2.5 pt-1 pb-1 text-[12px] font-bold text-[#8B95A1]">사역팀</p>
+                        <Link to="/team-register" className="flex items-center gap-3 px-2.5 py-2 hover:bg-[#F2F4F6] active:bg-[#E5E8EB] rounded-xl transition-colors group">
+                          <div className="w-9 h-9 shrink-0 bg-[#F5F3FF] rounded-xl flex items-center justify-center group-hover:bg-[#EDE9FE]"><Mic2 className="w-5 h-5 text-[#8B5CF6]" /></div>
+                          <div><div className="text-[15px] font-bold text-[#191F28] leading-tight">외부 사역팀 등록 문의</div><div className="text-[13px] text-[#8B95A1] font-medium leading-tight mt-0.5">찬양팀/찬양사역자 섭외 등록</div></div>
+                          <ChevronRight className="w-4 h-4 ml-auto shrink-0 text-[#B0B8C1] opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all" />
                         </Link>
 
-                        <div className="h-[1px] bg-[#F2F4F6] my-1.5" />
-                        <p className="px-3 pt-1 pb-1 text-[10.5px] font-black text-[#B0B8C1] uppercase tracking-wider">수련회 준비물</p>
-                        <Link to="/goods-register" className="flex items-center gap-3 p-3 hover:bg-[#F9FAFB] rounded-[14px] transition-colors group">
-                          <div className="w-[34px] h-[34px] bg-[#FFF7ED] rounded-xl flex items-center justify-center group-hover:bg-[#FFEDD5]"><Gift className="w-5 h-5 text-[#F59E0B]" /></div>
-                          <div><div className="text-[15px] font-black text-[#191F28]">굿즈 매장 등록하기</div><div className="text-[12px] text-[#8B95A1] font-bold">수련회 굿즈 업체 등록</div></div>
+                        <div className="h-px bg-[#F2F4F6] my-1 mx-2.5" />
+                        <p className="px-2.5 pt-1 pb-1 text-[12px] font-bold text-[#8B95A1]">수련회 준비물</p>
+                        <Link to="/goods-register" className="flex items-center gap-3 px-2.5 py-2 hover:bg-[#F2F4F6] active:bg-[#E5E8EB] rounded-xl transition-colors group">
+                          <div className="w-9 h-9 shrink-0 bg-[#FFF7ED] rounded-xl flex items-center justify-center group-hover:bg-[#FFEDD5]"><Gift className="w-5 h-5 text-[#F59E0B]" /></div>
+                          <div><div className="text-[15px] font-bold text-[#191F28] leading-tight">굿즈 매장 등록하기</div><div className="text-[13px] text-[#8B95A1] font-medium leading-tight mt-0.5">수련회 굿즈 업체 등록</div></div>
+                          <ChevronRight className="w-4 h-4 ml-auto shrink-0 text-[#B0B8C1] opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all" />
                         </Link>
-                        <Link to="/shirts-register" className="flex items-center gap-3 p-3 hover:bg-[#F9FAFB] rounded-[14px] transition-colors group">
-                          <div className="w-[34px] h-[34px] bg-[#FDF2F8] rounded-xl flex items-center justify-center group-hover:bg-[#FCE7F3]"><Shirt className="w-5 h-5 text-[#EC4899]" /></div>
-                          <div><div className="text-[15px] font-black text-[#191F28]">단체티·기념품 등록하기</div><div className="text-[12px] text-[#8B95A1] font-bold">단체티/기념품 업체 등록</div></div>
+                        <Link to="/shirts-register" className="flex items-center gap-3 px-2.5 py-2 hover:bg-[#F2F4F6] active:bg-[#E5E8EB] rounded-xl transition-colors group">
+                          <div className="w-9 h-9 shrink-0 bg-[#FDF2F8] rounded-xl flex items-center justify-center group-hover:bg-[#FCE7F3]"><Shirt className="w-5 h-5 text-[#EC4899]" /></div>
+                          <div><div className="text-[15px] font-bold text-[#191F28] leading-tight">단체티·기념품 등록하기</div><div className="text-[13px] text-[#8B95A1] font-medium leading-tight mt-0.5">단체티/기념품 업체 등록</div></div>
+                          <ChevronRight className="w-4 h-4 ml-auto shrink-0 text-[#B0B8C1] opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all" />
                         </Link>
                         {/* 차량 렌트 - 서비스 오픈 전이라 일단 노출만 막음. 라우트는 살아있어서
                             /vehicle-register로 직접 접근은 계속 가능. */}
-                        {/* <Link to="/vehicle-register" className="flex items-center gap-3 p-3 hover:bg-[#F9FAFB] rounded-[14px] transition-colors group">
-                          <div className="w-[34px] h-[34px] bg-[#EEF2FF] rounded-xl flex items-center justify-center group-hover:bg-[#E0E7FF]"><Bus className="w-5 h-5 text-[#6366F1]" /></div>
-                          <div><div className="text-[15px] font-black text-[#191F28]">차량·버스 대여 등록하기</div><div className="text-[12px] text-[#8B95A1] font-bold">차량/버스 대여 업체 등록</div></div>
+                        {/* <Link to="/vehicle-register" className="flex items-center gap-3 px-2.5 py-2 hover:bg-[#F2F4F6] active:bg-[#E5E8EB] rounded-xl transition-colors group">
+                          <div className="w-9 h-9 shrink-0 bg-[#EEF2FF] rounded-xl flex items-center justify-center group-hover:bg-[#E0E7FF]"><Bus className="w-5 h-5 text-[#6366F1]" /></div>
+                          <div><div className="text-[15px] font-bold text-[#191F28] leading-tight">차량·버스 대여 등록하기</div><div className="text-[13px] text-[#8B95A1] font-medium leading-tight mt-0.5">차량/버스 대여 업체 등록</div></div>
+                          <ChevronRight className="w-4 h-4 ml-auto shrink-0 text-[#B0B8C1] opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all" />
                         </Link> */}
                       </motion.div>
                     )}
@@ -921,6 +979,13 @@ export function Header() {
                   <Link to="/story" className="p-3.5 rounded-xl bg-[#F9FAFB] font-black text-[14px] text-[#191F28]" onClick={() => setMobileMenuOpen(false)}>STAYON 스토리</Link>
                   <Link to="/safety" className="p-3.5 rounded-xl bg-[#FFF8F2] font-black text-[14px] text-[#FF8E21]" onClick={() => setMobileMenuOpen(false)}>환불 규정</Link>
                 </div>
+
+                {hasSocialLinks && socialLinks && (
+                  <div className="p-3 bg-[#F9FAFB] rounded-2xl">
+                    <p className="px-1 pb-1 text-[12px] font-bold text-[#8B95A1]">스테이온 소식 받아보기</p>
+                    <SnsLinks links={socialLinks} onNavigate={() => setMobileMenuOpen(false)} />
+                  </div>
+                )}
 
                 <button onClick={() => { if (isLoggedIn) { navigate("/mypage"); } else { setIsLoginModalOpen(true); } setMobileMenuOpen(false); }} className="w-full bg-[#191F28] text-white py-3.5 rounded-2xl font-black text-[16px] shadow-[0_8px_16px_rgba(0,0,0,0.12)]">{isLoggedIn ? "내 정보 확인하기" : "3초만에 시작하기"}</button>
               </div>
