@@ -2,7 +2,7 @@ import { Header } from "../components/Header";
 import {
   Calendar, MapPin, CheckCircle2, Clock, ChevronRight, Heart, Wallet, ArrowRight,
   Users, LogOut, Settings, AlertTriangle, PlusCircle, UserCircle, MessageCircle, FileText, History as HistoryIcon, Building2, CreditCard, Check, Phone, MapPinned, Sparkles,
-  Pencil, ClipboardList, Tent, CalendarCheck, ClipboardCheck,
+  Pencil, ClipboardList, Tent, CalendarCheck, ClipboardCheck, ChevronDown,
 } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -107,6 +107,50 @@ const formatDotDate = (dateStr?: string) => (dateStr ? dateStr.replaceAll("-", "
 // 종료일은 월.일만 짧게 (예: "2025.08.15 ~ 08.17")
 const formatDotDateShort = (dateStr?: string) => (dateStr ? dateStr.slice(5).replace("-", ".") : "");
 
+// 예약 카드용 날짜 문구 - "2027년 1월 21일(목) ~ 23일(토) · 2박 3일" 처럼 읽기 쉽게
+const KO_WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
+const parseYmd = (s?: string) => {
+  if (!s || !/^\d{4}-\d{2}-\d{2}/.test(s)) return null;
+  const [y, m, d] = s.slice(0, 10).split("-").map(Number);
+  return new Date(y, m - 1, d);
+};
+const formatBookingPeriod = (start?: string, end?: string) => {
+  const s = parseYmd(start);
+  if (!s) return "날짜 정보 없음";
+  const head = `${s.getFullYear()}년 ${s.getMonth() + 1}월 ${s.getDate()}일(${KO_WEEKDAYS[s.getDay()]})`;
+  const e = parseYmd(end);
+  if (!e || e.getTime() === s.getTime()) return `${head} · 당일`;
+  const tail = e.getFullYear() !== s.getFullYear()
+    ? `${e.getFullYear()}년 ${e.getMonth() + 1}월 ${e.getDate()}일(${KO_WEEKDAYS[e.getDay()]})`
+    : e.getMonth() !== s.getMonth()
+      ? `${e.getMonth() + 1}월 ${e.getDate()}일(${KO_WEEKDAYS[e.getDay()]})`
+      : `${e.getDate()}일(${KO_WEEKDAYS[e.getDay()]})`;
+  const nights = Math.round((e.getTime() - s.getTime()) / 86400000);
+  return `${head} ~ ${tail} · ${nights}박 ${nights + 1}일`;
+};
+const formatInspectionDate = (date?: string, time?: string) => {
+  const d = parseYmd(date);
+  if (!d) return `${date || ""} ${time || ""}`.trim();
+  return `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일(${KO_WEEKDAYS[d.getDay()]})${time ? ` ${time}` : ""}`;
+};
+const isPastDate = (date?: string) => {
+  const d = parseYmd(date);
+  if (!d) return false;
+  const now = new Date();
+  return d.getTime() < new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+};
+// 예약 카드 맨 위 큰 상태 뱃지 (공용 StatusBadge는 다른 곳에서도 써서 그대로 두고 카드 전용으로 따로)
+const BOOKING_CARD_STATUS: Record<string, { text: string; className: string }> = {
+  pending: { text: "확인 중이에요", className: "bg-[#FFF8E6] text-[#E5A000]" },
+  confirmed: { text: "답사 가능", className: "bg-[#E8F3FF] text-[#3182F6]" },
+  inspection_confirmed: { text: "답사 확정", className: "bg-[#E8F3FF] text-[#3182F6]" },
+  approved: { text: "결제 대기", className: "bg-[#FFF4E5] text-[#FF8A00]" },
+  deposit_paid: { text: "예약 확정", className: "bg-[#E6F9F2] text-[#00A661]" },
+  rejected: { text: "답사 불가", className: "bg-[#FEECEE] text-[#F04452]" },
+  cancelled: { text: "반려됐어요", className: "bg-[#FEECEE] text-[#F04452]" },
+  completed: { text: "이용 완료", className: "bg-[#F2F4F6] text-[#6B7684]" },
+};
+
 export function MyPage() {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
@@ -128,6 +172,8 @@ export function MyPage() {
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedBooking, setSelectedBooking] = useState<any>(null);
+  // 예약 카드의 "내 신청 내용" 펼침 여부 (예약 id별)
+  const [openApplyIds, setOpenApplyIds] = useState<Record<string, boolean>>({});
 
   // [기능] 1단계: 답사 확정 (상세 정보 공개)
   // const handleConfirmInspection = async (bookingId: string) => {
@@ -610,167 +656,185 @@ export function MyPage() {
                 <motion.div key="activity" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-8 md:space-y-12">
                   <div>
                     <h3 className="text-[16px] md:text-xl font-black text-[#191F28] mb-4 md:mb-8 px-1 md:px-2">예약 및 결제 현황</h3>
-                    <div className="space-y-4 md:space-y-6">
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-5">
                       {myBookings.length > 0 ? myBookings.map((booking) => (
-                        <div key={booking.id} className="bg-[#F9FAFB] rounded-[22px] md:rounded-[32px] border border-gray-100 p-4 md:p-8 hover:bg-white hover:shadow-xl transition-all group overflow-hidden">
-                          <div className="flex flex-col lg:flex-row justify-between gap-5 md:gap-8">
-
-                            <div className="flex-1 cursor-pointer" onClick={() => { setSelectedBooking(booking); setIsModalOpen(true); }}>
-                              {/* DATE 박스는 이 첫 줄(상태뱃지+제목)에만 붙는 거고, 아래 상세정보 박스는
-                                  DATE 박스 폭만큼 밀릴 이유가 없어서 이 줄 밖으로 빼서 카드 전체 폭을 쓰게 했다. */}
-                              <div className="flex gap-3 md:gap-6 items-start">
-                                <div className="w-14 h-14 md:w-20 md:h-20 bg-white rounded-[16px] md:rounded-[24px] border border-gray-100 flex flex-col items-center justify-center flex-shrink-0 group-hover:bg-[#3182F6] transition-colors">
-                                  <span className="text-[9px] md:text-[11px] font-black text-[#3182F6] group-hover:text-white/80 uppercase">Date</span>
-                                  <span className="text-[17px] md:text-2xl font-black text-[#191F28] group-hover:text-white leading-none mt-1">
-                                    {booking.startDate ? booking.startDate.split('-')[2] : '??'}
-                                  </span>
-                                </div>
-                                <div className="flex-1 min-w-0 space-y-1.5 md:space-y-2">
-                                  <div className="flex items-center gap-2 flex-wrap">
-                                    <StatusBadge status={booking.status} />
-                                    <span className="text-[12px] md:text-sm font-bold text-[#8B95A1]">{booking.startDate}</span>
-                                  </div>
-                                  <h4 className="text-[17px] md:text-[22px] font-black text-[#191F28] group-hover:text-[#3182F6] transition-colors leading-tight break-keep">
-                                    {booking.venueName || "장소명 없음"}
-                                  </h4>
-                                </div>
-                              </div>
-
-                              {booking.confirmedInspectionDate && (
-                                <div className="w-full mt-3 md:mt-4 flex items-center gap-2 bg-[#F2F8FF] border border-blue-100 rounded-xl md:rounded-2xl px-3.5 md:px-5 py-2.5 md:py-3">
-                                  <CalendarCheck className="w-4 h-4 text-[#3182F6] shrink-0" />
-                                  <span className="text-[12.5px] md:text-[13.5px] font-black text-[#3182F6] break-keep">
-                                    사전답사 일정이 {booking.confirmedInspectionDate} {booking.confirmedInspectionTime}로 확정됐어요
-                                  </span>
-                                </div>
-                              )}
-
-                              {(booking.status === 'inspection_confirmed' || booking.status === 'approved' || booking.status === 'deposit_paid') && (
-                                <motion.div
-                                  initial={{ opacity: 0, height: 0 }}
-                                  animate={{ opacity: 1, height: 'auto' }}
-                                  className="w-full mt-3 md:mt-4 p-3.5 md:p-5 bg-white border border-blue-100 rounded-xl md:rounded-2xl space-y-2.5 md:space-y-3"
-                                >
-                                  <div className="w-full min-w-0">
-                                    <div className="flex items-center gap-1.5 mb-1">
-                                      <MapPinned className="w-3.5 h-3.5 text-[#3182F6] shrink-0" />
-                                      <span className="text-[9px] md:text-[10px] font-black text-[#ADB5BD] uppercase tracking-tighter">상세 주소</span>
-                                    </div>
-                                    <p className="text-[13.5px] md:text-[14px] font-bold text-[#4E5968] break-keep leading-relaxed">{booking.location || "상세 주소 정보를 불러올 수 없습니다."}</p>
-                                  </div>
-                                  <div className="w-full min-w-0">
-                                    <div className="flex items-center gap-1.5 mb-1">
-                                      <Phone className="w-3.5 h-3.5 text-[#3182F6] shrink-0" />
-                                      <span className="text-[9px] md:text-[10px] font-black text-[#ADB5BD] uppercase tracking-tighter">담당자 연락처</span>
-                                    </div>
-                                    <p className="text-[13px] md:text-[14px] font-bold text-[#4E5968]">{booking.pastorContact || "확정 후 담당자가 연락드릴 예정입니다."}</p>
-                                  </div>
-                                </motion.div>
-                              )}
-
-                              <div className="flex items-center gap-3 md:gap-4 text-[#6B7684] text-[12px] md:text-sm font-semibold pt-2 md:pt-3 flex-wrap">
-                                <span className="flex items-center gap-1.5"><Users className="w-3.5 h-3.5 md:w-4 md:h-4" /> {booking.headcount || 0}명</span>
-                                <span className="flex items-center gap-1.5"><Clock className="w-3.5 h-3.5 md:w-4 md:h-4" /> {booking.type === 'inspection' ? '사전 답사' : '본 행사'}</span>
-                              </div>
+                        <div key={booking.id} className="flex flex-col bg-white rounded-[22px] md:rounded-[28px] border border-[#E5E8EB] p-5 md:p-7 transition-shadow hover:shadow-[0_8px_24px_rgba(0,0,0,0.06)]">
+                          {/* 가독성 개편: 상태 뱃지 하나 + 장소명 + "몇 월 며칠 ~ 며칠 · 몇 박" + 한 줄 정보 목록 +
+                              맨 아래 "다음에 할 일" 박스. 버튼 동작(답사 확정 / 최종 확정 / 결제 이동)은 기존 그대로.
+                              상세 팝업 대신 카드 안 "내 신청 내용"을 펼쳐서 본다. */}
+                          <div>
+                            {/* 장소명 바로 옆에 상태 뱃지 (이름이 길면 뱃지는 다음 줄로 자연스럽게 넘어감) */}
+                            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+                              <h4 className="text-[20px] md:text-[24px] font-black text-[#191F28] leading-tight break-keep">
+                                {booking.venueName || "장소명 없음"}
+                              </h4>
+                              <span className={`shrink-0 inline-flex items-center px-2.5 py-1 rounded-full text-[13px] md:text-[14px] font-bold ${(BOOKING_CARD_STATUS[booking.status] || { className: "bg-[#F2F4F6] text-[#6B7684]" }).className}`}>
+                                {booking.status === "deposit_paid" && <CheckCircle2 className="w-4 h-4 mr-1" />}
+                                {(BOOKING_CARD_STATUS[booking.status] || { text: "확인 중이에요" }).text}
+                              </span>
                             </div>
+                            <p className="mt-1.5 text-[15px] md:text-[17px] font-bold text-[#4E5968] break-keep">
+                              {formatBookingPeriod(booking.startDate, booking.endDate)}
+                            </p>
 
-                            <div className="lg:w-80 w-full flex flex-col justify-center">
-                              {/* 1단계: 관리자 승인 후 (confirmed) */}
-                              {booking.status === 'confirmed' && (
-                                <div className="bg-white p-4 md:p-6 rounded-2xl border border-blue-100 shadow-sm flex flex-col gap-3 md:gap-4 mt-3 lg:mt-0">
-                                  <p className="text-[13px] text-[#4E5968] font-bold leading-relaxed break-keep">
-                                    관리자가 답사를 승인했습니다. 답사를 확정하고 상세 주소를 확인하세요.
-                                  </p>
-                                  <button
-                                    // 이 부분! booking.id 가 아니라 booking 객체 통째로 전달
-                                    onClick={() => handleConfirmInspection(booking)}
-                                    className="w-full py-3.5 md:py-4 bg-[#3182F6] text-white rounded-xl font-black hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center gap-2 text-[14px] md:text-[15px] shadow-lg shadow-blue-100"
-                                  >
-                                    <Check className="w-5 h-5" /> 답사 정보 확인
-                                  </button>
+                            <dl className="mt-5 pt-4 border-t border-[#F2F4F6] space-y-3">
+                              {(booking.status === 'inspection_confirmed' || booking.status === 'approved' || booking.status === 'deposit_paid') && (
+                                <>
+                                  <div className="flex gap-4">
+                                    <dt className="w-[88px] md:w-[104px] shrink-0 text-[14px] md:text-[15px] font-medium text-[#8B95A1]">주소</dt>
+                                    <dd className="flex-1 min-w-0 text-[14px] md:text-[15px] font-bold text-[#333D4B] break-keep">{booking.location || "주소 정보를 불러올 수 없어요"}</dd>
+                                  </div>
+                                  <div className="flex gap-4">
+                                    <dt className="w-[88px] md:w-[104px] shrink-0 text-[14px] md:text-[15px] font-medium text-[#8B95A1]">담당자 연락처</dt>
+                                    <dd className="flex-1 min-w-0 text-[14px] md:text-[15px] font-bold text-[#333D4B]">
+                                      {booking.pastorContact ? (
+                                        <a href={`tel:${booking.pastorContact}`} onClick={(e) => e.stopPropagation()} className="text-[#3182F6] hover:underline">{booking.pastorContact}</a>
+                                      ) : "확정 후 담당자가 연락드릴 예정이에요"}
+                                    </dd>
+                                  </div>
+                                </>
+                              )}
+                              {booking.confirmedInspectionDate && (
+                                <div className="flex gap-4">
+                                  <dt className="w-[88px] md:w-[104px] shrink-0 text-[14px] md:text-[15px] font-medium text-[#8B95A1]">사전답사</dt>
+                                  <dd className={`flex-1 min-w-0 text-[14px] md:text-[15px] font-bold break-keep ${isPastDate(booking.confirmedInspectionDate) ? "text-[#8B95A1]" : "text-[#3182F6]"}`}>
+                                    {formatInspectionDate(booking.confirmedInspectionDate, booking.confirmedInspectionTime)}
+                                    {isPastDate(booking.confirmedInspectionDate) ? " · 다녀왔어요" : " · 확정됐어요"}
+                                  </dd>
                                 </div>
                               )}
+                            </dl>
 
-                              {/* 2단계: 사용자가 답사 확정 후 (inspection_confirmed) */}
-                              {booking.status === 'inspection_confirmed' && (
-                                <div className="bg-white p-4 md:p-6 rounded-2xl border border-gray-200 shadow-sm flex flex-col gap-3 md:gap-4 mt-3 lg:mt-0">
-                                  <div className="flex items-center gap-2 text-[#3182F6] mb-1">
-                                    <Sparkles className="w-4 h-4" />
-                                    <span className="text-[13px] font-black">답사를 다녀오셨나요?</span>
-                                  </div>
-                                  <p className="text-[12px] text-[#8B95A1] font-medium leading-relaxed break-keep">
-                                    장소가 마음에 드신다면 <strong>최종 확정</strong>을 눌러주세요. 결제 후 일정이 점유됩니다.
-                                  </p>
-                                  <button
-                                    onClick={() => handleFinalPlaceConfirm(booking)} // bookingId 대신 booking 객체 전달
-                                    className="w-full py-3.5 md:py-4 bg-[#191F28] text-white rounded-xl font-black hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center gap-2 text-[14px] md:text-[15px] shadow-lg"
+                            {/* 내 신청 내용 - 누르면 그 자리에서 펼쳐짐 (예전 상세 팝업 대신) */}
+                            <div className="mt-4 rounded-2xl bg-[#F9FAFB]">
+                              <button
+                                type="button"
+                                onClick={() => setOpenApplyIds((prev) => ({ ...prev, [booking.id]: !prev[booking.id] }))}
+                                aria-expanded={!!openApplyIds[booking.id]}
+                                className="w-full flex items-center justify-between px-4 h-12 rounded-2xl hover:bg-[#F2F4F6] active:bg-[#E5E8EB] transition-colors"
+                              >
+                                <span className="text-[14px] md:text-[15px] font-bold text-[#4E5968]">내 신청 내용</span>
+                                <motion.span animate={{ rotate: openApplyIds[booking.id] ? 180 : 0 }} transition={{ duration: 0.2 }}>
+                                  <ChevronDown className="w-5 h-5 text-[#8B95A1]" />
+                                </motion.span>
+                              </button>
+                              <AnimatePresence initial={false}>
+                                {openApplyIds[booking.id] && (
+                                  <motion.div
+                                    initial={{ height: 0, opacity: 0 }}
+                                    animate={{ height: "auto", opacity: 1 }}
+                                    exit={{ height: 0, opacity: 0 }}
+                                    transition={{ duration: 0.22, ease: "easeOut" }}
+                                    className="overflow-hidden"
                                   >
-                                    <CheckCircle2 className="w-5 h-5 text-blue-400" /> 장소 최종 확정하기
+                                    <dl className="px-4 pb-4 pt-1 space-y-3">
+                                      {[
+                                        { label: "교회", value: booking.churchName },
+                                        { label: "신청자", value: booking.contactName || booking.name },
+                                        { label: "연락처", value: booking.phone || booking.contact },
+                                        { label: "이메일", value: booking.email },
+                                        { label: "요청사항", value: booking.specialRequests || "없음" },
+                                      ].filter((row) => row.value).map((row) => (
+                                        <div key={row.label} className="flex gap-4">
+                                          <dt className="w-[88px] md:w-[104px] shrink-0 text-[14px] md:text-[15px] font-medium text-[#8B95A1]">{row.label}</dt>
+                                          <dd className="flex-1 min-w-0 text-[14px] md:text-[15px] font-bold text-[#333D4B] break-all whitespace-pre-line">{row.value}</dd>
+                                        </div>
+                                      ))}
+                                    </dl>
+                                  </motion.div>
+                                )}
+                              </AnimatePresence>
+                            </div>
+                          </div>
+
+                          {/* 다음에 할 일 */}
+                          <div className="mt-auto pt-5">
+                            {/* 1단계: 관리자 승인 후 (confirmed) */}
+                            {booking.status === 'confirmed' && (
+                              <div className="bg-[#F2F8FF] rounded-2xl p-4 md:p-5 flex flex-col gap-3">
+                                <div className="flex-1">
+                                  <p className="text-[15px] md:text-[16px] font-bold text-[#191F28]">답사가 가능해요</p>
+                                  <p className="mt-0.5 text-[14px] font-medium text-[#4E5968] break-keep">답사를 확정하면 상세 주소를 볼 수 있어요.</p>
+                                </div>
+                                <button
+                                  onClick={() => handleConfirmInspection(booking)}
+                                  className="w-full shrink-0 px-6 h-12 bg-[#3182F6] hover:bg-[#1B64DA] text-white rounded-xl font-bold active:scale-[0.98] transition-all flex items-center justify-center gap-1.5 text-[15px]"
+                                >
+                                  <Check className="w-5 h-5" /> 답사 정보 확인
+                                </button>
+                              </div>
+                            )}
+
+                            {/* 2단계: 사용자가 답사 확정 후 (inspection_confirmed) */}
+                            {booking.status === 'inspection_confirmed' && (
+                              <div className="bg-[#F9FAFB] rounded-2xl p-4 md:p-5 flex flex-col gap-3">
+                                <div>
+                                  <p className="text-[15px] md:text-[16px] font-bold text-[#191F28]">답사를 다녀오셨나요?</p>
+                                  <p className="mt-0.5 text-[14px] font-medium text-[#4E5968] break-keep">장소가 마음에 드시면 최종 확정을 눌러 주세요. 결제하면 일정이 잡혀요.</p>
+                                </div>
+                                <div className="flex flex-col gap-2">
+                                  <button
+                                    onClick={() => handleFinalPlaceConfirm(booking)}
+                                    className="flex-1 h-12 bg-[#191F28] text-white rounded-xl font-bold active:scale-[0.98] transition-all flex items-center justify-center gap-1.5 text-[15px]"
+                                  >
+                                    <CheckCircle2 className="w-5 h-5 text-[#64A8FF]" /> 장소 최종 확정하기
                                   </button>
                                   {/* 답사 다녀오기 직전/직후 현장에서 폰으로 바로 체크할 수 있는 체크리스트 도구로 연결 */}
                                   <button
                                     onClick={() => navigate(`/checklist/new${booking.venueId ? `?venueId=${booking.venueId}` : ""}`)}
-                                    className="w-full py-3 md:py-3.5 bg-[#F2F8FF] text-[#3182F6] rounded-xl font-black active:scale-[0.98] transition-all flex items-center justify-center gap-2 text-[13px] md:text-[14px]"
+                                    className="flex-1 h-12 bg-white border border-[#E5E8EB] text-[#3182F6] rounded-xl font-bold active:scale-[0.98] transition-all flex items-center justify-center gap-1.5 text-[14px]"
                                   >
-                                    <ClipboardList className="w-4 h-4" /> 사전답사 체크리스트가 필요하신가요?
+                                    <ClipboardList className="w-4 h-4" /> 사전답사 체크리스트 쓰기
                                   </button>
                                 </div>
-                              )}
+                              </div>
+                            )}
 
-                              {/* 3단계: 장소 최종 결정 후 결제 대기 (approved) */}
-                              {booking.status === 'approved' && (
-                                <div className="bg-white p-4 md:p-6 rounded-2xl border border-blue-200 shadow-lg flex flex-col gap-3 md:gap-4 mt-3 lg:mt-0">
-                                  <div className="flex justify-between items-center flex-wrap gap-1">
-                                    <span className="text-[13px] font-black text-[#3182F6]">결제 대기 중</span>
-                                    <span className="text-[11px] font-bold text-[#8B95A1]">D-Day 장소 예약금</span>
-                                  </div>
-                                  <p className="text-[12px] text-[#4E5968] font-bold break-keep">
-                                    장소 예약 확정을 위해 장소 예약금을 결제해주세요. 결제 즉시 타 사용자의 예약이 차단됩니다.
-                                  </p>
-                                  <button
-                                    onClick={() => navigate(`/payment-setup/${booking.id}`)}
-                                    className="w-full py-3.5 md:py-4 bg-[#3182F6] text-white rounded-xl font-black hover:scale-[1.02] transition-all flex items-center justify-center gap-2 text-[14px] md:text-[15px]"
-                                  >
-                                    <CreditCard className="w-5 h-5" /> 장소 예약금 결제하기
-                                  </button>
+                            {/* 3단계: 장소 최종 결정 후 결제 대기 (approved) */}
+                            {booking.status === 'approved' && (
+                              <div className="bg-[#FFF8F0] rounded-2xl p-4 md:p-5 flex flex-col gap-3">
+                                <div className="flex-1">
+                                  <p className="text-[15px] md:text-[16px] font-bold text-[#191F28]">장소 예약금을 결제해 주세요</p>
+                                  <p className="mt-0.5 text-[14px] font-medium text-[#4E5968] break-keep">결제하면 바로 예약이 확정되고, 다른 사람은 이 날짜를 예약할 수 없어요.</p>
                                 </div>
-                              )}
+                                <button
+                                  onClick={() => navigate(`/payment-setup/${booking.id}`)}
+                                  className="w-full shrink-0 px-6 h-12 bg-[#3182F6] hover:bg-[#1B64DA] text-white rounded-xl font-bold active:scale-[0.98] transition-all flex items-center justify-center gap-1.5 text-[15px]"
+                                >
+                                  <CreditCard className="w-5 h-5" /> 장소 예약금 결제하기
+                                </button>
+                              </div>
+                            )}
 
-                              {/* 4단계: 최종 예약 확정 (deposit_paid) */}
-                              {booking.status === 'deposit_paid' && (
-                                <div className="bg-[#E6F9F2] p-4 md:p-6 rounded-2xl border border-[#00D082]/20 flex flex-col gap-2.5 md:gap-3 mt-3 lg:mt-0">
-                                  <div className="flex items-center gap-2 text-[#00D082]">
-                                    <CheckCircle2 className="w-5 h-5" />
-                                    <span className="text-[15px] md:text-[16px] font-black italic">Booking Secured</span>
-                                  </div>
-                                  <p className="text-[12px] text-[#4E5968] font-medium leading-relaxed break-keep">
-                                    예약이 확정되었습니다! 잔금은 행사 종료 후 현장에서 결제해주세요.
-                                  </p>
+                            {/* 4단계: 최종 예약 확정 (deposit_paid) */}
+                            {booking.status === 'deposit_paid' && (
+                              <div className="bg-[#F0FBF6] rounded-2xl p-4 md:p-5 flex items-start gap-3">
+                                <CheckCircle2 className="w-6 h-6 text-[#00A661] shrink-0" />
+                                <div>
+                                  <p className="text-[15px] md:text-[16px] font-bold text-[#191F28]">예약이 확정됐어요</p>
+                                  <p className="mt-0.5 text-[14px] font-medium text-[#4E5968] break-keep">잔금은 행사가 끝난 뒤 현장에서 결제해 주세요.</p>
                                 </div>
-                              )}
+                              </div>
+                            )}
 
-                              {/* 위 4단계(confirmed/inspection_confirmed/approved/deposit_paid) 중 어디에도
-                                  안 걸리는 나머지 상태 — "Status: pending" 같은 개발용 문구를 그대로 사용자에게
-                                  보여주고 있던 걸 없애고, 반려(cancelled)는 따로 구분해서 안내한다. */}
-                              {!['confirmed', 'inspection_confirmed', 'approved', 'deposit_paid'].includes(booking.status) && (
-                                booking.status === 'cancelled' ? (
-                                  <div className="h-full flex flex-col justify-center items-start lg:items-end px-1 lg:px-4 mt-3 lg:mt-0">
-                                    <p className="text-[13px] md:text-sm font-black text-[#F04452] mb-1">신청이 반려됐어요</p>
-                                    <p className="text-[12px] text-[#ADB5BD] text-left lg:text-right font-medium break-keep">다른 장소로 다시 신청해주세요.</p>
-                                  </div>
-                                ) : (
-                                  <div className="h-full flex flex-col justify-center items-start lg:items-end px-1 lg:px-4 mt-3 lg:mt-0">
-                                    <p className="text-[13px] md:text-sm font-black text-[#ADB5BD] mb-1">확인 중이에요</p>
-                                    <p className="text-[12px] text-[#B0B8C1] text-left lg:text-right font-medium break-keep">관리자가 확인 후 답사 가능 여부를 안내해드릴게요.</p>
-                                  </div>
-                                )
-                              )}
-                            </div>
-
+                            {/* 위 4단계 외 나머지 상태 - 반려(cancelled)는 따로 안내 */}
+                            {!['confirmed', 'inspection_confirmed', 'approved', 'deposit_paid'].includes(booking.status) && (
+                              booking.status === 'cancelled' ? (
+                                <div className="bg-[#FFF5F6] rounded-2xl p-4 md:p-5">
+                                  <p className="text-[15px] md:text-[16px] font-bold text-[#F04452]">신청이 반려됐어요</p>
+                                  <p className="mt-0.5 text-[14px] font-medium text-[#4E5968] break-keep">다른 장소로 다시 신청해 주세요.</p>
+                                </div>
+                              ) : (
+                                <div className="bg-[#F9FAFB] rounded-2xl p-4 md:p-5">
+                                  <p className="text-[15px] md:text-[16px] font-bold text-[#191F28]">관리자가 확인하고 있어요</p>
+                                  <p className="mt-0.5 text-[14px] font-medium text-[#4E5968] break-keep">답사 가능 여부를 확인한 뒤 안내해 드릴게요.</p>
+                                </div>
+                              )
+                            )}
                           </div>
                         </div>
                       )) : (
-                        <div className="py-14 md:py-20 text-center bg-white rounded-[22px] md:rounded-[32px] border border-dashed border-gray-200">
+                        <div className="lg:col-span-2 py-14 md:py-20 text-center bg-white rounded-[22px] md:rounded-[32px] border border-dashed border-gray-200">
                           <p className="text-[#ADB5BD] font-bold text-[13px] md:text-base">아직 신청 내역이 없습니다.</p>
                         </div>
                       )}
