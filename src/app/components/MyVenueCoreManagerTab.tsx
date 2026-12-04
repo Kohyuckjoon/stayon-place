@@ -102,34 +102,34 @@ export function MyVenueCoreManagerTab({ venue }: { venue: any }) {
   };
 
   return (
-    <div className="space-y-5 md:space-y-8">
-      <div className="bg-[#3182F6] p-6 md:p-10 rounded-[24px] md:rounded-[40px] text-white flex flex-col md:flex-row items-center text-center md:text-left justify-between gap-4 md:gap-8 shadow-xl shadow-blue-100">
+    <div className="space-y-4">
+      <div className="bg-[#3182F6] px-5 py-4 md:px-6 md:py-5 rounded-[20px] text-white flex flex-col md:flex-row md:items-center justify-between gap-3 md:gap-6">
         <div>
-          <h3 className="text-[19px] md:text-[26px] font-black mb-2 md:mb-3 text-white break-keep">{venue.venueName}</h3>
-          <p className="text-white/80 font-bold text-[13px] md:text-[16px] leading-relaxed">
+          <h3 className="text-[20px] md:text-[22px] font-bold mb-1 text-white break-keep">{venue.venueName}</h3>
+          <p className="text-white/85 font-medium text-[14px] md:text-[15px] leading-relaxed break-keep">
             설명·가격·사진을 수정하면 바로 상세 페이지에 반영돼요
           </p>
         </div>
       </div>
 
-      <div className="bg-white p-5 md:p-8 rounded-[24px] md:rounded-[32px] border border-gray-100 shadow-sm">
+      <div className="bg-white p-4 md:p-6 rounded-[20px] border border-[#E5E8EB]">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <h4 className="text-[15px] font-black text-[#191F28] mb-1">예약 차단 날짜</h4>
-            <p className="text-[12px] font-bold text-[#8B95A1]">
+            <h4 className="text-[18px] font-bold text-[#191F28] mb-1">예약 차단 날짜</h4>
+            <p className="text-[13px] font-medium text-[#6B7684]">
               {blockedDates.length > 0 ? `승인된 차단 ${blockedDates.length}일` : "승인된 차단 날짜가 없어요"}
             </p>
           </div>
           <button
             type="button"
             onClick={() => setIsScheduleOpen(true)}
-            className="shrink-0 flex items-center gap-1.5 px-4 py-2.5 bg-[#F2F8FF] text-[#3182F6] rounded-xl font-black text-[13px] hover:bg-[#E8F3FF] transition-all"
+            className="shrink-0 flex items-center gap-1.5 px-4 h-10 bg-[#F2F8FF] text-[#3182F6] rounded-xl font-bold text-[14px] hover:bg-[#E8F3FF] transition-colors"
           >
             <Calendar className="w-4 h-4" /> 차단 신청
           </button>
         </div>
         {scheduleError && (
-          <div className="mt-3 p-3 bg-[#FFF0F0] border border-[#FFD7D7] rounded-xl text-[13px] font-bold text-[#F04452]">{scheduleError}</div>
+          <div className="mt-3 p-3 bg-[#FFF0F0] border border-[#FFD7D7] rounded-xl text-[14px] font-bold text-[#F04452]">{scheduleError}</div>
         )}
       </div>
 
@@ -141,52 +141,52 @@ export function MyVenueCoreManagerTab({ venue }: { venue: any }) {
         />
       )}
 
-      <div className="flex items-start gap-2.5 p-4 bg-[#F2F8FF] border border-[#D6E8FF] rounded-2xl">
+      <div className="flex items-start gap-2.5 px-4 py-3.5 bg-[#F2F8FF] rounded-xl">
         <Info className="w-4 h-4 text-[#3182F6] shrink-0 mt-0.5" />
-        <p className="text-[13px] text-[#1B64DA] font-bold leading-relaxed break-keep">
+        <p className="text-[14px] text-[#1B64DA] font-medium leading-relaxed break-keep">
           여기서는 소개·가격·사진만 직접 수정할 수 있어요. 시설/정책처럼 복잡한 항목을 바꾸고 싶으시면 관리자에게 문의해주세요.
         </p>
       </div>
 
-      <div className="bg-white p-5 md:p-8 rounded-[24px] md:rounded-[32px] border border-gray-100 shadow-sm space-y-4">
-        <h4 className="text-[15px] font-black text-[#191F28]">핵심 정보</h4>
+      <div className="bg-white p-4 md:p-6 rounded-[20px] border border-[#E5E8EB] space-y-4">
+        <h4 className="text-[18px] font-bold text-[#191F28]">핵심 정보</h4>
         {infoError && (
-          <div className="p-3 bg-[#FFF0F0] border border-[#FFD7D7] rounded-xl text-[13px] font-bold text-[#F04452]">{infoError}</div>
+          <div className="p-3 bg-[#FFF0F0] border border-[#FFD7D7] rounded-xl text-[14px] font-bold text-[#F04452]">{infoError}</div>
         )}
         <div>
-          <label className="block text-[12px] font-bold text-[#6B7684] mb-1.5">장소 설명</label>
+          <label className="block text-[14px] font-bold text-[#4E5968] mb-2">장소 설명</label>
           <textarea
             value={description}
             onChange={(e) => { setDescription(e.target.value); setInfoSaved(false); }}
             placeholder="장소 소개를 입력해주세요"
-            className="w-full min-h-[120px] px-4 py-3 bg-[#F9FAFB] rounded-xl text-[13px] font-medium outline-none border border-transparent focus:border-[#3182F6] focus:bg-white transition-all resize-none"
+            className="w-full min-h-[160px] px-4 py-3.5 bg-[#F2F4F6] rounded-xl text-[15px] font-medium text-[#191F28] leading-relaxed outline-none border border-transparent focus:border-[#3182F6] focus:bg-white transition-colors resize-y"
           />
         </div>
         <div>
-          <label className="block text-[12px] font-bold text-[#6B7684] mb-1.5">가격 (원)</label>
+          <label className="block text-[14px] font-bold text-[#4E5968] mb-2">가격 (원)</label>
           <input
             value={price}
             onChange={(e) => { setPrice(e.target.value.replace(/[^0-9]/g, "")); setInfoSaved(false); }}
             inputMode="numeric"
             placeholder="가격"
-            className="w-full px-4 py-2.5 bg-[#F9FAFB] rounded-xl text-[14px] font-bold outline-none border border-transparent focus:border-[#3182F6] focus:bg-white transition-all"
+            className="w-full h-12 px-4 bg-[#F2F4F6] rounded-xl text-[15px] font-medium text-[#191F28] outline-none border border-transparent focus:border-[#3182F6] focus:bg-white transition-colors"
           />
         </div>
         <button
           type="button"
           onClick={handleSaveInfo}
           disabled={savingInfo}
-          className="w-full py-3.5 bg-[#3182F6] text-white rounded-2xl font-black text-[14px] flex items-center justify-center gap-2 disabled:opacity-60 hover:bg-[#1B64DA] transition-all"
+          className="w-full h-[52px] bg-[#3182F6] text-white rounded-xl font-bold text-[16px] flex items-center justify-center gap-2 disabled:opacity-60 hover:bg-[#1B64DA] transition-colors"
         >
           {savingInfo ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
           {savingInfo ? "저장 중..." : infoSaved ? "저장됨" : "저장하기"}
         </button>
       </div>
 
-      <div className="bg-white p-5 md:p-8 rounded-[24px] md:rounded-[32px] border border-gray-100 shadow-sm space-y-5">
-        <h4 className="text-[15px] font-black text-[#191F28]">사진 관리</h4>
+      <div className="bg-white p-4 md:p-6 rounded-[20px] border border-[#E5E8EB] space-y-5">
+        <h4 className="text-[18px] font-bold text-[#191F28]">사진 관리</h4>
         {photoError && (
-          <div className="p-3 bg-[#FFF0F0] border border-[#FFD7D7] rounded-xl text-[13px] font-bold text-[#F04452]">{photoError}</div>
+          <div className="p-3 bg-[#FFF0F0] border border-[#FFD7D7] rounded-xl text-[14px] font-bold text-[#F04452]">{photoError}</div>
         )}
         {VENUE_IMAGE_CATEGORIES.map((cat) => {
           const photos: string[] = venue.imagesByCategory?.[cat.key] || [];
@@ -195,9 +195,9 @@ export function MyVenueCoreManagerTab({ venue }: { venue: any }) {
           return (
             <div key={cat.key}>
               <div className="flex items-center justify-between mb-2">
-                <p className="text-[12px] font-bold text-[#6B7684]">{cat.label} <span className="text-[#ADB5BD]">({photos.length}/{cat.max})</span></p>
+                <p className="text-[14px] font-bold text-[#4E5968]">{cat.label} <span className="text-[#ADB5BD]">({photos.length}/{cat.max})</span></p>
                 {canAddMore && (
-                  <label className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-[#F2F8FF] text-[#3182F6] rounded-lg text-[11px] font-black cursor-pointer">
+                  <label className="inline-flex items-center gap-1.5 px-3.5 h-10 bg-[#F2F8FF] hover:bg-[#E8F3FF] text-[#3182F6] rounded-xl text-[14px] font-bold cursor-pointer transition-colors">
                     <ImagePlus className="w-3.5 h-3.5" /> {isUploading ? "업로드 중..." : "사진 추가"}
                     <input
                       type="file"
@@ -231,9 +231,9 @@ export function MyVenueCoreManagerTab({ venue }: { venue: any }) {
                   ))}
                 </div>
               ) : (
-                <div className="py-4 flex items-center justify-center gap-1.5 rounded-xl bg-[#F9FAFB] border border-dashed border-[#E5E8EB] text-[#ADB5BD]">
+                <div className="py-8 flex items-center justify-center gap-2 rounded-xl bg-[#F9FAFB] text-[#8B95A1]">
                   <Camera className="w-4 h-4" />
-                  <span className="text-[12px] font-bold">등록된 사진이 없어요</span>
+                  <span className="text-[15px] font-medium">등록된 사진이 없어요</span>
                 </div>
               )}
             </div>

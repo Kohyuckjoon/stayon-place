@@ -2,7 +2,7 @@
 import {setGlobalOptions} from "firebase-functions/v2";
 import {onCall, CallableRequest} from "firebase-functions/v2/https";
 import * as admin from "firebase-admin";
-import {sendMailNotification} from "./utils/adminNotify";
+import {sendMailNotification, sendAdminEmail} from "./utils/adminNotify";
 import {isOwnerOrManager} from "./utils/ownership";
 import {defineSecret} from "firebase-functions/params";
 
@@ -210,9 +210,109 @@ export {
 // 항상 동작한다.
 const MAX_MY_SHIRT_PRODUCTS = 30;
 
+// 티셔츠/굿즈 업체 상품이 바뀔 때마다 관리자에게 메일로 알린다 (등록/수정/삭제/순서 변경).
+// 메일 발송이 실패해도 상품 저장 결과에는 영향을 주지 않는다.
+const escapeMailText = (v: unknown) => String(v ?? "")
+  .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+  .replace(/"/g, "&quot;");
+const formatWon = (v: unknown) =>
+  `${(Number(v) || 0).toLocaleString("ko-KR")}원`;
+
+const MAIL_LABEL_TD =
+  "padding:8px 0;color:#6b7684;width:90px;vertical-align:top;";
+const MAIL_VALUE_TD = "padding:8px 0;color:#191f28;font-weight:600;";
+const MAIL_OLD = "color:#8b95a1;text-decoration:line-through;";
+const MAIL_IMG =
+  "width:120px;height:120px;object-fit:cover;border-radius:12px;";
+const MAIL_CARD = "max-width:560px;margin:0 auto;background:#fff;" +
+  "border-radius:16px;padding:24px;";
+const MAIL_TAG = "margin:0 0 4px;font-size:13px;color:#3182f6;" +
+  "font-weight:700;";
+const MAIL_TITLE = "margin:0 0 16px;font-size:20px;color:#191f28;";
+
+const mailRow = (label: string, value: string) =>
+  `<tr><td style="${MAIL_LABEL_TD}">${label}</td>` +
+  `<td style="${MAIL_VALUE_TD}">${value}</td></tr>`;
+const mailPhoto = (url: unknown) => url ?
+  `<img src="${escapeMailText(url)}" style="${MAIL_IMG}" />` : "-";
+const mailDiff = (
+  label: string, b: unknown, a: unknown, fmt = escapeMailText
+) => {
+  const bs = fmt(b);
+  const as = fmt(a);
+  if (bs === as) return mailRow(label, as || "-");
+  return mailRow(label,
+    `<span style="${MAIL_OLD}">${bs || "-"}</span>` +
+    ` → <span style="color:#3182f6;">${as || "-"}</span>`);
+};
+
+const notifyStoreProductChange = async (
+  store: "티셔츠" | "굿즈",
+  storeData: any,
+  callerEmail: string | undefined,
+  p: {
+    action: "add" | "update" | "delete" | "reorder";
+    before?: any;
+    after?: any;
+    order?: any[];
+  }
+) => {
+  try {
+    process.env.GMAIL_USER = gmailUser.value();
+    process.env.GMAIL_PASS = gmailPass.value();
+    const businessName = String(storeData?.businessName || "");
+    const actionLabel = {
+      add: "새 상품 등록", update: "상품 수정",
+      delete: "상품 삭제", reorder: "상품 순서 변경",
+    }[p.action];
+    const productName = p.after?.name || p.before?.name || "";
+
+    let detail = "";
+    if (p.action === "add" || p.action === "delete") {
+      const item = p.action === "add" ? p.after : p.before;
+      detail = mailRow("상품명", escapeMailText(item?.name)) +
+        mailRow("가격", formatWon(item?.price)) +
+        mailRow("설명", escapeMailText(item?.description) || "-") +
+        mailRow("사진", mailPhoto(item?.photo));
+    } else if (p.action === "update") {
+      const samePhoto = p.before?.photo === p.after?.photo;
+      detail = mailDiff("상품명", p.before?.name, p.after?.name) +
+        mailDiff("가격", p.before?.price, p.after?.price, formatWon) +
+        mailDiff("설명", p.before?.description, p.after?.description) +
+        mailRow("사진", samePhoto ? "변경 없음" :
+          `${mailPhoto(p.before?.photo)} → ${mailPhoto(p.after?.photo)}`);
+    } else {
+      detail = mailRow("새 순서", (p.order || [])
+        .map((x, i) => `${i + 1}. ${escapeMailText(x?.name)}`)
+        .join("<br/>"));
+    }
+
+    const timeStr = new Date()
+      .toLocaleString("ko-KR", {timeZone: "Asia/Seoul"});
+    const subject = `[${store}] ${businessName} · ${actionLabel}` +
+      (productName && p.action !== "reorder" ? ` - ${productName}` : "");
+    const html = `
+      <div style="background:#f2f4f6;padding:24px 12px;font-family:sans-serif;">
+        <div style="${MAIL_CARD}">
+          <p style="${MAIL_TAG}">${store} · ${actionLabel}</p>
+          <h2 style="${MAIL_TITLE}">${escapeMailText(businessName)}</h2>
+          <table style="width:100%;border-collapse:collapse;font-size:15px;">
+            ${detail}
+            ${mailRow("바꾼 사람", escapeMailText(callerEmail) || "-")}
+            ${mailRow("시간", timeStr)}
+          </table>
+        </div>
+      </div>`;
+    await sendAdminEmail(subject, html);
+  } catch (err) {
+    console.error("상품 변경 알림 메일 오류:", err);
+  }
+};
+
 export const manageMyShirtProduct = onCall({
   region: "asia-northeast3",
   cors: true,
+  secrets: [gmailUser, gmailPass],
 }, async (request: CallableRequest<any>) => {
   const uid = request.auth?.uid;
   const callerEmail = request.auth?.token.email;
@@ -257,6 +357,9 @@ export const manageMyShirtProduct = onCall({
         photo: String(product?.photo || ""),
       };
       await shirtRef.update({products: [...products, newProduct]});
+      await notifyStoreProductChange("티셔츠", data, callerEmail, {
+        action: "add", after: newProduct,
+      });
       return {success: true, product: newProduct};
     }
 
@@ -273,6 +376,11 @@ export const manageMyShirtProduct = onCall({
         photo: String(product?.photo ?? p.photo ?? ""),
       } : p));
       await shirtRef.update({products: next});
+      await notifyStoreProductChange("티셔츠", data, callerEmail, {
+        action: "update",
+        before: products.find((p) => p.id === productId),
+        after: next.find((p) => p.id === productId),
+      });
       return {success: true};
     }
 
@@ -282,6 +390,10 @@ export const manageMyShirtProduct = onCall({
       }
       const next = products.filter((p) => p.id !== productId);
       await shirtRef.update({products: next});
+      await notifyStoreProductChange("티셔츠", data, callerEmail, {
+        action: "delete",
+        before: products.find((p) => p.id === productId),
+      });
       return {success: true};
     }
 
@@ -299,6 +411,9 @@ export const manageMyShirtProduct = onCall({
         return {success: false, error: "잘못된 요청입니다."};
       }
       await shirtRef.update({products: next});
+      await notifyStoreProductChange("티셔츠", data, callerEmail, {
+        action: "reorder", order: next,
+      });
       return {success: true};
     }
 
@@ -317,6 +432,7 @@ const MAX_MY_GOODS_PRODUCTS = 30;
 export const manageMyGoodsProduct = onCall({
   region: "asia-northeast3",
   cors: true,
+  secrets: [gmailUser, gmailPass],
 }, async (request: CallableRequest<any>) => {
   const uid = request.auth?.uid;
   const callerEmail = request.auth?.token.email;
@@ -361,6 +477,9 @@ export const manageMyGoodsProduct = onCall({
         photo: String(product?.photo || ""),
       };
       await goodsRef.update({products: [...products, newProduct]});
+      await notifyStoreProductChange("굿즈", data, callerEmail, {
+        action: "add", after: newProduct,
+      });
       return {success: true, product: newProduct};
     }
 
@@ -377,6 +496,11 @@ export const manageMyGoodsProduct = onCall({
         photo: String(product?.photo ?? p.photo ?? ""),
       } : p));
       await goodsRef.update({products: next});
+      await notifyStoreProductChange("굿즈", data, callerEmail, {
+        action: "update",
+        before: products.find((p) => p.id === productId),
+        after: next.find((p) => p.id === productId),
+      });
       return {success: true};
     }
 
@@ -386,6 +510,10 @@ export const manageMyGoodsProduct = onCall({
       }
       const next = products.filter((p) => p.id !== productId);
       await goodsRef.update({products: next});
+      await notifyStoreProductChange("굿즈", data, callerEmail, {
+        action: "delete",
+        before: products.find((p) => p.id === productId),
+      });
       return {success: true};
     }
 
@@ -403,6 +531,9 @@ export const manageMyGoodsProduct = onCall({
         return {success: false, error: "잘못된 요청입니다."};
       }
       await goodsRef.update({products: next});
+      await notifyStoreProductChange("굿즈", data, callerEmail, {
+        action: "reorder", order: next,
+      });
       return {success: true};
     }
 

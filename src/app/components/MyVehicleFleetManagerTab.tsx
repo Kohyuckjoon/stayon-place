@@ -199,7 +199,7 @@ export function MyVehicleFleetManagerTab({ vehicle }: { vehicle: any }) {
                   key={type}
                   type="button"
                   onClick={() => toggleDraftFixedType(type)}
-                  className={`py-2 px-2 rounded-xl text-[12px] font-bold border-2 transition-all ${entry.type === type ? "border-[#3182F6] bg-[#F2F8FF] text-[#3182F6]" : "border-[#E5E8EB] bg-white text-[#4E5968]"}`}
+                  className={`py-2.5 px-2 rounded-xl text-[14px] font-bold border-2 transition-all ${entry.type === type ? "border-[#3182F6] bg-[#F2F8FF] text-[#3182F6]" : "border-[#E5E8EB] bg-white text-[#4E5968]"}`}
                 >
                   {type}
                 </button>
@@ -210,13 +210,13 @@ export function MyVehicleFleetManagerTab({ vehicle }: { vehicle: any }) {
               value={(FIXED_VEHICLE_TYPES as readonly string[]).includes(entry.type) ? "" : entry.type}
               onChange={(e) => setEntry({ type: e.target.value })}
               placeholder={CUSTOM_VEHICLE_TYPE_LABEL}
-              className="w-full px-3 py-2 bg-[#F9FAFB] border border-[#E5E8EB] rounded-xl text-[13px] font-bold outline-none focus:border-[#3182F6]"
+              className="w-full h-11 px-3.5 bg-[#F2F4F6] border border-transparent rounded-xl text-[15px] font-medium outline-none focus:border-[#3182F6] focus:bg-white"
             />
           </div>
         )}
 
         <div className="flex items-center gap-2">
-          <span className="text-[12px] font-bold text-[#6B7684]">보유 대수</span>
+          <span className="text-[14px] font-bold text-[#4E5968]">보유 대수</span>
           <button type="button" onClick={() => setEntry({ count: Math.max(1, (entry.count || 1) - 1) })} className="w-7 h-7 flex items-center justify-center rounded-lg border border-[#E5E8EB] text-[#8B95A1]">
             <Minus className="w-3.5 h-3.5" />
           </button>
@@ -224,17 +224,17 @@ export function MyVehicleFleetManagerTab({ vehicle }: { vehicle: any }) {
           <button type="button" onClick={() => setEntry({ count: (entry.count || 1) + 1 })} className="w-7 h-7 flex items-center justify-center rounded-lg border border-[#E5E8EB] text-[#8B95A1]">
             <Plus className="w-3.5 h-3.5" />
           </button>
-          <span className="text-[12px] font-bold text-[#8B95A1]">대</span>
+          <span className="text-[13px] font-medium text-[#6B7684]">대</span>
         </div>
 
         <div>
-          <p className="text-[11px] font-black text-[#ADB5BD] uppercase tracking-wide mb-1.5">
+          <p className="block text-[14px] font-bold text-[#4E5968] mb-2">
             기사 포함 여부 {isLargeBus && <span className="text-[#3182F6]">(필수)</span>}
           </p>
           {isLargeBus ? (
             <>
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#F2F8FF] text-[#3182F6] text-[12px] font-black">기사 포함 (필수)</div>
-              <p className="text-[11px] font-bold text-[#ADB5BD] mt-1">25인승 이상 버스는 여객자동차운수사업법상 전문 기사님이 반드시 동행해야 해요.</p>
+              <div className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#F2F8FF] text-[#3182F6] text-[14px] font-bold">기사 포함 (필수)</div>
+              <p className="text-[13px] font-medium text-[#8B95A1] mt-1">25인승 이상 버스는 여객자동차운수사업법상 전문 기사님이 반드시 동행해야 해요.</p>
             </>
           ) : (
             <div className="flex gap-1.5 flex-wrap">
@@ -245,7 +245,7 @@ export function MyVehicleFleetManagerTab({ vehicle }: { vehicle: any }) {
                     key={opt.value}
                     type="button"
                     onClick={() => setEntry({ driverIncluded: toggleDriverIncluded(entry.driverIncluded, opt.value) })}
-                    className={`px-3 py-1.5 rounded-lg text-[12px] font-bold border transition-all ${selected ? "border-[#3182F6] bg-[#F2F8FF] text-[#3182F6]" : "border-[#E5E8EB] bg-white text-[#8B95A1]"}`}
+                    className={`px-3.5 py-2 rounded-xl text-[14px] font-bold border transition-all ${selected ? "border-[#3182F6] bg-[#F2F8FF] text-[#3182F6]" : "border-[#E5E8EB] bg-white text-[#8B95A1]"}`}
                   >
                     {opt.label}
                   </button>
@@ -256,14 +256,14 @@ export function MyVehicleFleetManagerTab({ vehicle }: { vehicle: any }) {
         </div>
 
         <div>
-          <p className="text-[11px] font-black text-[#ADB5BD] uppercase tracking-wide mb-1.5">기사님 숙박·숙식 제공 필요 여부</p>
+          <p className="block text-[14px] font-bold text-[#4E5968] mb-2">기사님 숙박·숙식 제공 필요 여부</p>
           <div className="flex gap-1.5">
             {[{ value: true, label: "제공 필요" }, { value: false, label: "제공 불필요" }].map((opt) => (
               <button
                 key={String(opt.value)}
                 type="button"
                 onClick={() => setEntry({ lodging: opt.value })}
-                className={`px-3 py-1.5 rounded-lg text-[12px] font-bold border transition-all ${entry.lodging === opt.value ? "border-[#3182F6] bg-[#F2F8FF] text-[#3182F6]" : "border-[#E5E8EB] bg-white text-[#8B95A1]"}`}
+                className={`px-3.5 py-2 rounded-xl text-[14px] font-bold border transition-all ${entry.lodging === opt.value ? "border-[#3182F6] bg-[#F2F8FF] text-[#3182F6]" : "border-[#E5E8EB] bg-white text-[#8B95A1]"}`}
               >
                 {opt.label}
               </button>
@@ -272,14 +272,14 @@ export function MyVehicleFleetManagerTab({ vehicle }: { vehicle: any }) {
         </div>
 
         <div>
-          <p className="text-[11px] font-black text-[#ADB5BD] uppercase tracking-wide mb-1.5">기사님 기독교인 여부</p>
+          <p className="block text-[14px] font-bold text-[#4E5968] mb-2">기사님 기독교인 여부</p>
           <div className="flex gap-1.5">
             {[{ value: "yes", label: "예" }, { value: "no", label: "아니오" }, { value: "unknown", label: "무관" }].map((opt) => (
               <button
                 key={opt.value}
                 type="button"
                 onClick={() => setEntry({ driverChristian: opt.value as FleetEntry["driverChristian"] })}
-                className={`px-3 py-1.5 rounded-lg text-[12px] font-bold border transition-all ${entry.driverChristian === opt.value ? "border-[#3182F6] bg-[#F2F8FF] text-[#3182F6]" : "border-[#E5E8EB] bg-white text-[#8B95A1]"}`}
+                className={`px-3.5 py-2 rounded-xl text-[14px] font-bold border transition-all ${entry.driverChristian === opt.value ? "border-[#3182F6] bg-[#F2F8FF] text-[#3182F6]" : "border-[#E5E8EB] bg-white text-[#8B95A1]"}`}
               >
                 {opt.label}
               </button>
@@ -288,14 +288,14 @@ export function MyVehicleFleetManagerTab({ vehicle }: { vehicle: any }) {
         </div>
 
         <div>
-          <p className="text-[11px] font-black text-[#ADB5BD] uppercase tracking-wide mb-1.5">짐 적재칸 여부</p>
+          <p className="block text-[14px] font-bold text-[#4E5968] mb-2">짐 적재칸 여부</p>
           <div className="flex gap-1.5">
             {[{ value: true, label: "있음" }, { value: false, label: "없음" }].map((opt) => (
               <button
                 key={String(opt.value)}
                 type="button"
                 onClick={() => setEntry({ cargoSpace: opt.value, ...(opt.value === false ? { cargoCapacity: "" } : {}) })}
-                className={`px-3 py-1.5 rounded-lg text-[12px] font-bold border transition-all ${entry.cargoSpace === opt.value ? "border-[#3182F6] bg-[#F2F8FF] text-[#3182F6]" : "border-[#E5E8EB] bg-white text-[#8B95A1]"}`}
+                className={`px-3.5 py-2 rounded-xl text-[14px] font-bold border transition-all ${entry.cargoSpace === opt.value ? "border-[#3182F6] bg-[#F2F8FF] text-[#3182F6]" : "border-[#E5E8EB] bg-white text-[#8B95A1]"}`}
               >
                 {opt.label}
               </button>
@@ -307,20 +307,20 @@ export function MyVehicleFleetManagerTab({ vehicle }: { vehicle: any }) {
               value={entry.cargoCapacity || ""}
               onChange={(e) => setEntry({ cargoCapacity: e.target.value })}
               placeholder="예: 캐리어 4개"
-              className="w-full mt-2 px-3 py-2 bg-[#F9FAFB] border border-[#E5E8EB] rounded-xl text-[12px] font-bold outline-none focus:border-[#3182F6]"
+              className="w-full mt-2 h-11 px-3.5 bg-[#F2F4F6] border border-transparent rounded-xl text-[15px] font-medium outline-none focus:border-[#3182F6] focus:bg-white"
             />
           )}
         </div>
 
         <div>
-          <p className="text-[11px] font-black text-[#ADB5BD] uppercase tracking-wide mb-1.5">보험 처리</p>
+          <p className="block text-[14px] font-bold text-[#4E5968] mb-2">보험 처리</p>
           <div className="flex gap-1.5 flex-wrap">
             {[{ value: "covered", label: "보험 적용되어 있음" }, { value: "separate_needed", label: "보험 별도 처리 필요함" }].map((opt) => (
               <button
                 key={opt.value}
                 type="button"
                 onClick={() => setEntry({ insurance: opt.value as FleetEntry["insurance"] })}
-                className={`px-3 py-1.5 rounded-lg text-[12px] font-bold border transition-all ${entry.insurance === opt.value ? "border-[#3182F6] bg-[#F2F8FF] text-[#3182F6]" : "border-[#E5E8EB] bg-white text-[#8B95A1]"}`}
+                className={`px-3.5 py-2 rounded-xl text-[14px] font-bold border transition-all ${entry.insurance === opt.value ? "border-[#3182F6] bg-[#F2F8FF] text-[#3182F6]" : "border-[#E5E8EB] bg-white text-[#8B95A1]"}`}
               >
                 {opt.label}
               </button>
@@ -332,40 +332,40 @@ export function MyVehicleFleetManagerTab({ vehicle }: { vehicle: any }) {
   };
 
   return (
-    <div className="space-y-5 md:space-y-8">
-      <div className="bg-[#3182F6] p-6 md:p-10 rounded-[24px] md:rounded-[40px] text-white flex flex-col md:flex-row items-center text-center md:text-left justify-between gap-4 md:gap-8 shadow-xl shadow-blue-100">
+    <div className="space-y-4">
+      <div className="bg-[#3182F6] px-5 py-4 md:px-6 md:py-5 rounded-[20px] text-white flex flex-col md:flex-row md:items-center justify-between gap-3 md:gap-6">
         <div>
-          <h3 className="text-[19px] md:text-[26px] font-black mb-2 md:mb-3 text-white break-keep">{vehicle.businessName}</h3>
-          <p className="text-white/80 font-bold text-[13px] md:text-[16px] leading-relaxed">
+          <h3 className="text-[20px] md:text-[22px] font-bold mb-1 text-white break-keep">{vehicle.businessName}</h3>
+          <p className="text-white/85 font-medium text-[14px] md:text-[15px] leading-relaxed break-keep">
             등록한 보유 차량이 승인된 상세 페이지에 바로 노출돼요
           </p>
         </div>
         <button
           type="button"
           onClick={() => setIsAdding(true)}
-          className="w-full md:w-auto justify-center bg-white text-[#3182F6] px-5 py-3.5 md:px-8 md:py-5 rounded-[18px] md:rounded-[22px] font-black hover:scale-105 transition-all text-[14px] md:text-[16px] flex items-center gap-2 shadow-lg shrink-0"
+          className="w-full md:w-auto justify-center bg-white text-[#3182F6] px-5 h-11 rounded-xl font-bold hover:bg-[#F2F8FF] transition-colors text-[15px] flex items-center gap-1.5 shrink-0"
         >
           <Plus className="w-5 h-5 md:w-6 md:h-6" /> 차종 추가
         </button>
       </div>
 
-      <div className="flex items-start gap-2.5 p-4 bg-[#F2F8FF] border border-[#D6E8FF] rounded-2xl">
+      <div className="flex items-start gap-2.5 px-4 py-3.5 bg-[#F2F8FF] rounded-xl">
         <Info className="w-4 h-4 text-[#3182F6] shrink-0 mt-0.5" />
-        <p className="text-[13px] text-[#1B64DA] font-bold leading-relaxed break-keep">
+        <p className="text-[14px] text-[#1B64DA] font-medium leading-relaxed break-keep">
           여기서 등록·수정한 보유 차량은 상세 페이지에 카드로 바로 표시돼요.
         </p>
       </div>
 
       {error && (
-        <div className="p-4 bg-[#FFF0F0] border border-[#FFD7D7] rounded-2xl text-[13px] font-bold text-[#F04452]">
+        <div className="p-4 bg-[#FFF0F0] border border-[#FFD7D7] rounded-xl text-[14px] font-bold text-[#F04452]">
           {error}
         </div>
       )}
 
       {isAdding && (
-        <div className="bg-white p-5 md:p-8 rounded-[24px] md:rounded-[32px] border-2 border-[#3182F6]/30 shadow-sm space-y-4">
+        <div className="bg-white p-4 md:p-6 rounded-[20px] border-2 border-[#3182F6]/30 space-y-5">
           <div className="flex items-center justify-between">
-            <h4 className="text-[15px] font-black text-[#191F28]">보유 차량 추가</h4>
+            <h4 className="text-[18px] font-bold text-[#191F28]">보유 차량 추가</h4>
             <button type="button" onClick={resetDraft} className="p-1.5 text-[#ADB5BD] hover:text-[#4E5968] transition-colors">
               <X className="w-4 h-4" />
             </button>
@@ -375,7 +375,7 @@ export function MyVehicleFleetManagerTab({ vehicle }: { vehicle: any }) {
             type="button"
             onClick={handleAddSubmit}
             disabled={savingIndex === "new"}
-            className="w-full py-3.5 bg-[#3182F6] text-white rounded-2xl font-black text-[14px] flex items-center justify-center gap-2 disabled:opacity-60 hover:bg-[#1B64DA] transition-all"
+            className="w-full h-[52px] bg-[#3182F6] text-white rounded-xl font-bold text-[16px] flex items-center justify-center gap-2 disabled:opacity-60 hover:bg-[#1B64DA] transition-colors"
           >
             {savingIndex === "new" ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
             {savingIndex === "new" ? "등록 중..." : "차량 등록하기"}
@@ -384,9 +384,9 @@ export function MyVehicleFleetManagerTab({ vehicle }: { vehicle: any }) {
       )}
 
       {fleet.length === 0 && !isAdding ? (
-        <div className="py-14 md:py-20 text-center bg-white rounded-[22px] md:rounded-[32px] border border-dashed border-gray-200">
+        <div className="py-12 text-center bg-[#F9FAFB] rounded-[20px]">
           <Bus className="w-10 h-10 text-gray-200 mx-auto mb-3" />
-          <p className="text-[#ADB5BD] font-bold text-[13px] md:text-base">등록된 보유 차량이 없어요. "차종 추가"로 첫 차량을 올려보세요.</p>
+          <p className="text-[#8B95A1] font-medium text-[15px]">등록된 보유 차량이 없어요. "차종 추가"로 첫 차량을 올려보세요.</p>
         </div>
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4">
@@ -440,21 +440,21 @@ export function MyVehicleFleetManagerTab({ vehicle }: { vehicle: any }) {
                 </div>
               </div>
               <div className="p-3.5 md:p-4">
-                <h4 className="text-[14px] md:text-[15px] font-black text-[#191F28] truncate">
-                  {entry.type || "차종"} <span className="text-[#8B95A1] font-bold text-[12px]">· {entry.count || 0}대</span>
+                <h4 className="text-[16px] font-bold text-[#191F28] truncate">
+                  {entry.type || "차종"} <span className="text-[#6B7684] font-medium text-[14px]">· {entry.count || 0}대</span>
                 </h4>
                 <div className="flex flex-wrap gap-1 mt-1.5">
                   {(entry.driverIncluded || []).map((opt) => (
-                    <span key={opt} className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#F2F4F6] text-[#4E5968]">{DRIVER_INCLUDED_LABELS[opt]}</span>
+                    <span key={opt} className="px-2 py-0.5 rounded-md text-[12px] font-bold bg-[#F2F4F6] text-[#4E5968]">{DRIVER_INCLUDED_LABELS[opt]}</span>
                   ))}
-                  {entry.lodging && <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#F2F4F6] text-[#4E5968]">숙박·숙식 제공 필요</span>}
-                  {entry.driverChristian && <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#F2F4F6] text-[#4E5968]">{DRIVER_CHRISTIAN_LABELS[entry.driverChristian]}</span>}
+                  {entry.lodging && <span className="px-2 py-0.5 rounded-md text-[12px] font-bold bg-[#F2F4F6] text-[#4E5968]">숙박·숙식 제공 필요</span>}
+                  {entry.driverChristian && <span className="px-2 py-0.5 rounded-md text-[12px] font-bold bg-[#F2F4F6] text-[#4E5968]">{DRIVER_CHRISTIAN_LABELS[entry.driverChristian]}</span>}
                   {entry.cargoSpace && (
-                    <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#F2F4F6] text-[#4E5968]">
+                    <span className="px-2 py-0.5 rounded-md text-[12px] font-bold bg-[#F2F4F6] text-[#4E5968]">
                       짐 적재칸{entry.cargoCapacity ? ` (${entry.cargoCapacity})` : " 있음"}
                     </span>
                   )}
-                  {entry.insurance && <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#ECFDF5] text-[#10B981]">{INSURANCE_LABELS[entry.insurance]}</span>}
+                  {entry.insurance && <span className="px-2 py-0.5 rounded-md text-[12px] font-bold bg-[#ECFDF5] text-[#10B981]">{INSURANCE_LABELS[entry.insurance]}</span>}
                 </div>
               </div>
             </div>
@@ -472,7 +472,7 @@ export function MyVehicleFleetManagerTab({ vehicle }: { vehicle: any }) {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="p-6 border-b border-[#F2F4F6] flex items-center justify-between gap-4">
-              <h4 className="text-[17px] font-black text-[#191F28]">보유 차량 수정</h4>
+              <h4 className="text-[19px] font-bold text-[#191F28]">보유 차량 수정</h4>
               <button type="button" onClick={cancelEdit} className="p-1.5 text-[#ADB5BD] hover:text-[#4E5968] transition-colors">
                 <X className="w-5 h-5" />
               </button>
@@ -480,12 +480,12 @@ export function MyVehicleFleetManagerTab({ vehicle }: { vehicle: any }) {
             <div className="p-6 space-y-4">
               {renderEditableFields(editDraft, (patch) => setEditDraft((prev) => ({ ...prev, ...patch })), false)}
               <div className="flex gap-2">
-                <button type="button" onClick={cancelEdit} className="flex-1 py-3 bg-[#F2F4F6] text-[#4E5968] rounded-xl font-bold text-[13px]">취소</button>
+                <button type="button" onClick={cancelEdit} className="flex-1 h-12 bg-[#F2F4F6] text-[#4E5968] rounded-xl font-bold text-[15px]">취소</button>
                 <button
                   type="button"
                   onClick={() => handleEditSubmit(editingIndex)}
                   disabled={savingIndex === editingIndex}
-                  className="flex-[2] py-3 bg-[#3182F6] text-white rounded-xl font-bold text-[13px] flex items-center justify-center gap-1.5 disabled:opacity-60"
+                  className="flex-[2] h-12 bg-[#3182F6] text-white rounded-xl font-bold text-[15px] flex items-center justify-center gap-1.5 disabled:opacity-60"
                 >
                   {savingIndex === editingIndex ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
                   저장하기

@@ -471,12 +471,12 @@ export function MyPage() {
           </motion.div>
         )}
       </AnimatePresence>
-      <main className="max-w-6xl mx-auto px-4 py-6 md:px-6 md:py-12">
+      <main className="max-w-6xl mx-auto px-4 py-5 md:px-6 md:py-8">
 
         {/* ===== 모바일 전용: 앱 느낌의 요약 화면 (요청하신 목업 스타일) ===== */}
         <div className="md:hidden space-y-3 mb-6">
           <div className="flex items-center justify-between px-1 mb-1">
-            <h1 className="text-[17px] font-black text-[#191F28]">내 정보</h1>
+            <h1 className="text-[18px] font-bold text-[#191F28]">내 정보</h1>
             <button onClick={() => navigate("/settings/profile")} className="p-2 -mr-2 text-[#8B95A1] active:scale-90 transition-transform">
               <Pencil className="w-[18px] h-[18px]" />
             </button>
@@ -491,49 +491,48 @@ export function MyPage() {
               </div>
             )}
             <div className="min-w-0 flex-1">
-              <h2 className="text-[16px] font-black text-[#191F28] truncate">{user.displayName}님</h2>
-              <p className="text-[#8B95A1] font-bold text-[12px] truncate">{user.email}</p>
-              <span className="inline-block mt-1.5 px-2 py-0.5 bg-blue-50 text-blue-600 rounded-md text-[10px] font-black">일반 멤버</span>
+              <h2 className="text-[17px] font-bold text-[#191F28] truncate">{user.displayName}님</h2>
+              <p className="text-[#6B7684] font-medium text-[13px] truncate">{user.email}</p>
+              <span className="inline-block mt-1.5 px-2 py-0.5 bg-[#E8F3FF] text-[#3182F6] rounded-md text-[12px] font-bold">일반 멤버</span>
             </div>
           </div>
 
           <div className="bg-white rounded-[22px] border border-gray-100 shadow-sm flex divide-x divide-gray-100 overflow-hidden">
             {[
               { label: "총 예약", value: `${myBookings.length}건` },
-              { label: "다녀온 장소", value: `${myBookings.filter(b => b.status === 'approved' || b.status === 'deposit_paid').length}곳` },
+              { label: "확정된 예약", value: `${myBookings.filter(b => b.status === 'deposit_paid').length}건` },
               { label: "저장한 장소", value: `${myFavorites.length}곳`, onClick: () => navigate('/planner') },
             ].map((stat, i) => (
               <div key={i} onClick={stat.onClick} className={`flex-1 py-3.5 text-center ${stat.onClick ? "cursor-pointer active:bg-gray-50" : ""}`}>
-                <p className="text-[17px] font-black text-[#3182F6] leading-tight">{stat.value}</p>
-                <p className="text-[11px] font-bold text-[#8B95A1] mt-0.5">{stat.label}</p>
+                <p className="text-[18px] font-bold text-[#191F28] leading-tight">{stat.value}</p>
+                <p className="text-[13px] font-medium text-[#6B7684] mt-0.5">{stat.label}</p>
               </div>
             ))}
           </div>
 
           {myBookings.length > 0 && (
             <div className="pt-2">
-              <h3 className="text-[14px] font-black text-[#191F28] px-1 mb-2">최근 예약</h3>
+              <h3 className="text-[16px] font-bold text-[#191F28] px-1 mb-2">최근 예약</h3>
               <div className="space-y-2.5">
                 {myBookings.slice(0, 2).map((booking) => (
                   <div key={booking.id} className="bg-white rounded-[18px] border border-gray-100 shadow-sm p-4">
                     <div className="flex items-start justify-between gap-2 mb-2">
-                      <h4 className="text-[15px] font-black text-[#191F28] truncate">{booking.venueName || "장소명 없음"}</h4>
-                      <StatusBadge status={booking.status} />
-                    </div>
-                    <div className="flex items-center gap-3 text-[12px] font-bold text-[#8B95A1] mb-3">
-                      <span className="flex items-center gap-1"><Calendar className="w-3.5 h-3.5 shrink-0" />
-                        {formatDotDate(booking.startDate)}{booking.endDate ? ` ~ ${formatDotDateShort(booking.endDate)}` : ""}
+                      <h4 className="text-[16px] font-bold text-[#191F28] truncate">{booking.venueName || "장소명 없음"}</h4>
+                      <span className={`shrink-0 px-2.5 py-1 rounded-full text-[12px] font-bold ${(BOOKING_CARD_STATUS[booking.status] || { className: "bg-[#F2F4F6] text-[#6B7684]" }).className}`}>
+                        {(BOOKING_CARD_STATUS[booking.status] || { text: "확인 중이에요" }).text}
                       </span>
-                      <span className="flex items-center gap-1"><Users className="w-3.5 h-3.5 shrink-0" />{booking.headcount || 0}명</span>
                     </div>
+                    <p className="text-[14px] font-medium text-[#4E5968] mb-3 break-keep">
+                      {formatBookingPeriod(booking.startDate, booking.endDate)}
+                    </p>
                     <div className="flex items-center justify-between pt-3 border-t border-gray-50">
                       <div>
-                        <p className="text-[10px] font-bold text-[#ADB5BD]">결제금액</p>
-                        <p className="text-[16px] font-black text-[#191F28]">{Number(booking.totalPrice || booking.depositPrice || 0).toLocaleString()}원</p>
+                        <p className="text-[12px] font-medium text-[#8B95A1]">총 금액</p>
+                        <p className="text-[16px] font-bold text-[#191F28]">{Number(booking.totalPrice || booking.depositPrice || 0).toLocaleString()}원</p>
                       </div>
                       <button
-                        onClick={() => { setSelectedBooking(booking); setIsModalOpen(true); }}
-                        className="px-3.5 py-2 bg-[#F2F8FF] text-[#3182F6] rounded-full text-[12px] font-black active:scale-95 transition-transform"
+                        onClick={() => { setActiveTab("activity"); bookingListRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }}
+                        className="px-3.5 py-2 bg-[#F2F8FF] text-[#3182F6] rounded-full text-[13px] font-bold active:scale-95 transition-transform"
                       >
                         예약 상세
                       </button>
@@ -551,8 +550,8 @@ export function MyPage() {
             >
               <div className="w-9 h-9 bg-[#F2F8FF] rounded-xl flex items-center justify-center shrink-0"><ClipboardList className="w-4 h-4 text-[#3182F6]" /></div>
               <div className="flex-1 min-w-0">
-                <p className="text-[14px] font-black text-[#191F28]">내 예약 내역</p>
-                <p className="text-[12px] font-bold text-[#ADB5BD]">{myBookings.length}건의 예약</p>
+                <p className="text-[15px] font-bold text-[#191F28]">내 예약 내역</p>
+                <p className="text-[13px] font-medium text-[#6B7684]">{myBookings.length}건의 예약</p>
               </div>
               <ChevronRight className="w-4 h-4 text-[#D1D6DB] shrink-0" />
             </button>
@@ -562,8 +561,8 @@ export function MyPage() {
             >
               <div className="w-9 h-9 bg-[#F2FDF5] rounded-xl flex items-center justify-center shrink-0"><Tent className="w-4 h-4 text-[#2DCA72]" /></div>
               <div className="flex-1 min-w-0">
-                <p className="text-[14px] font-black text-[#191F28]">사전답사 내역</p>
-                <p className="text-[12px] font-bold text-[#ADB5BD]">
+                <p className="text-[15px] font-bold text-[#191F28]">사전답사 내역</p>
+                <p className="text-[13px] font-medium text-[#6B7684]">
                   {myBookings.filter(b => b.type === 'inspection').length}건
                   {myBookings.filter(b => b.type === 'inspection' && (b.status === 'pending' || b.status === 'confirmed')).length > 0 ? " 검토 중" : ""}
                 </p>
@@ -576,8 +575,8 @@ export function MyPage() {
             >
               <div className="w-9 h-9 bg-[#FFF8E8] rounded-xl flex items-center justify-center shrink-0"><ClipboardCheck className="w-4 h-4 text-[#F2994A]" /></div>
               <div className="flex-1 min-w-0">
-                <p className="text-[14px] font-black text-[#191F28]">사전답사 체크리스트</p>
-                <p className="text-[12px] font-bold text-[#ADB5BD]">답사 가서 확인한 내용 기록하기</p>
+                <p className="text-[15px] font-bold text-[#191F28]">사전답사 체크리스트</p>
+                <p className="text-[13px] font-medium text-[#6B7684]">답사 가서 확인한 내용 기록하기</p>
               </div>
               <ChevronRight className="w-4 h-4 text-[#D1D6DB] shrink-0" />
             </button>
@@ -585,52 +584,52 @@ export function MyPage() {
         </div>
 
         {/* ===== 데스크톱 전용: 기존 레이아웃 그대로 ===== */}
-        <section className="hidden md:flex bg-white p-8 rounded-[40px] shadow-sm border border-gray-100 mb-10 md:flex-row items-center justify-between gap-6">
-          <div className="flex flex-row items-center gap-6 text-left">
-            <img src={user.photoURL || ""} alt="p" className="w-20 h-20 rounded-[30px] object-cover border-4 border-gray-50" />
+        <section className="hidden md:flex bg-white px-6 py-5 rounded-[24px] border border-[#E5E8EB] mb-4 md:flex-row items-center justify-between gap-6">
+          <div className="flex flex-row items-center gap-4 text-left">
+            <img src={user.photoURL || ""} alt="p" className="w-16 h-16 rounded-full object-cover bg-[#F2F4F6]" />
             <div>
               <div className="flex items-center justify-start gap-2 mb-1 flex-wrap">
-                <h1 className="text-2xl font-black text-[#191F28]">{user.displayName}님</h1>
-                <span className="px-2.5 py-1 bg-blue-50 text-blue-600 rounded-lg text-xs font-black">일반 멤버</span>
+                <h1 className="text-[22px] font-bold text-[#191F28]">{user.displayName}님</h1>
+                <span className="px-2 py-0.5 bg-[#E8F3FF] text-[#3182F6] rounded-md text-[13px] font-bold">일반 멤버</span>
               </div>
-              <p className="text-[#8B95A1] font-bold text-[15px] break-all">{user.email}</p>
+              <p className="text-[#6B7684] font-medium text-[15px] break-all">{user.email}</p>
             </div>
           </div>
-          <div className="flex gap-3 w-auto">
-            <button onClick={() => navigate("/settings/profile")} className="px-5 py-3.5 bg-[#F2F4F6] rounded-xl text-[14px] font-black text-[#4E5968] hover:bg-[#E5E8EB] transition-all flex items-center gap-2">
+          <div className="flex gap-2 w-auto">
+            <button onClick={() => navigate("/settings/profile")} className="px-4 h-10 bg-[#F2F4F6] rounded-xl text-[14px] font-bold text-[#4E5968] hover:bg-[#E5E8EB] transition-all flex items-center gap-1.5">
               <Settings className="w-4 h-4 shrink-0" /> 정보 수정
             </button>
-            <button onClick={async () => { await logOut(); navigate("/"); }} className="px-5 py-3 bg-[#F04452] text-white rounded-2xl text-sm font-bold hover:bg-red-600 transition-all flex items-center gap-2">
+            <button onClick={async () => { await logOut(); navigate("/"); }} className="px-4 h-10 rounded-xl text-[14px] font-bold text-[#8B95A1] hover:bg-[#FFF0F1] hover:text-[#F04452] transition-all flex items-center gap-1.5">
               <LogOut className="w-4 h-4 shrink-0" /> 로그아웃
             </button>
           </div>
         </section>
 
-        <div className="hidden md:grid grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
+        <div className="hidden md:grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
           {[
-            { label: "답사 완료 리스트", value: `${myBookings.filter(b => b.status === 'approved' || b.status === 'deposit_paid').length}건`, icon: FileText, color: "text-[#3182F6]" },
+            { label: "확정된 예약", value: `${myBookings.filter(b => b.status === 'deposit_paid').length}건`, icon: FileText, color: "text-[#3182F6]", onClick: () => { setActiveTab("activity"); bookingListRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); } },
             { label: "찜한 장소", value: `${myFavorites.length}개`, icon: Heart, color: "text-[#F04452]", onClick: () => navigate('/planner') },
-            { label: "전체 내역", value: `${myBookings.length}건`, icon: HistoryIcon, color: "text-[#8B95A1]" },
+            { label: "전체 신청", value: `${myBookings.length}건`, icon: HistoryIcon, color: "text-[#6B7684]", onClick: () => { setActiveTab("activity"); bookingListRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); } },
             { label: "사전답사 체크리스트", value: "기록하기", icon: ClipboardCheck, color: "text-[#F2994A]", onClick: () => navigate('/checklists') },
           ].map((stat, i) => (
-            <div key={i} onClick={stat.onClick} className="bg-white p-7 rounded-[32px] shadow-sm border border-transparent hover:border-gray-100 transition-all cursor-pointer group flex items-center gap-5">
-              <div className="w-14 h-14 bg-gray-50 rounded-2xl flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
-                <stat.icon className={`w-7 h-7 ${stat.color}`} />
+            <div key={i} onClick={stat.onClick} className="bg-white px-5 py-4 rounded-[20px] border border-[#E5E8EB] hover:bg-[#F9FAFB] active:bg-[#F2F4F6] transition-colors cursor-pointer flex items-center gap-3.5">
+              <div className="w-11 h-11 bg-[#F2F4F6] rounded-xl flex items-center justify-center shrink-0">
+                <stat.icon className={`w-6 h-6 ${stat.color}`} />
               </div>
-              <div>
-                <p className="text-[14px] font-bold text-[#8B95A1] mb-0.5">{stat.label}</p>
-                <p className="text-[20px] font-black text-[#191F28]">{stat.value}</p>
+              <div className="min-w-0">
+                <p className="text-[14px] font-medium text-[#6B7684]">{stat.label}</p>
+                <p className="text-[20px] font-bold text-[#191F28] leading-tight">{stat.value}</p>
               </div>
             </div>
           ))}
         </div>
 
-        <div ref={bookingListRef} className="bg-white rounded-[24px] md:rounded-[40px] shadow-sm border border-gray-100 overflow-hidden mb-5 md:mb-10 scroll-mt-4">
+        <div ref={bookingListRef} className="bg-white rounded-[20px] md:rounded-[24px] border border-[#E5E8EB] overflow-hidden mb-4 md:mb-6 scroll-mt-20">
           {/* 최대 5개(내 활동 + 장소/티셔츠/굿즈/차량 관리자)까지 뜰 수 있는데, 줄바꿈도
               가로 스크롤도 없이 flex로만 나열돼 있어서 모바일 좁은 화면에서 다 같이 뜨면
               글자가 찌그러지듯 좁아졌다. shrink-0 + whitespace-nowrap으로 찌그러짐 자체를
               막고, 대신 안 들어가는 만큼은 가로 스크롤되게(모바일은 스와이프로 자연스럽게) */}
-          <div className="flex overflow-x-auto scrollbar-hide border-b border-gray-50 px-4 md:px-8 bg-[#F9FAFB]">
+          <div className="flex overflow-x-auto scrollbar-hide border-b border-[#F2F4F6] px-3 md:px-4">
             {[
               { id: "activity", label: "내 활동" },
               { id: "myVenues", label: "장소 관리자" },
@@ -642,7 +641,7 @@ export function MyPage() {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id as any)}
-                className={`relative shrink-0 whitespace-nowrap py-3.5 px-2.5 md:py-6 md:px-4 text-[13px] md:text-[17px] font-bold transition-all ${activeTab === tab.id ? "text-[#191F28]" : "text-[#ADB5BD] hover:text-[#8B95A1]"}`}
+                className={`relative shrink-0 whitespace-nowrap py-3.5 px-3 md:py-4 md:px-4 text-[15px] md:text-[16px] font-bold transition-all ${activeTab === tab.id ? "text-[#191F28]" : "text-[#8B95A1] hover:text-[#4E5968]"}`}
               >
                 {tab.label}
                 {activeTab === tab.id && <motion.div layoutId="activeTabIndicator" className="absolute bottom-0 left-0 right-0 h-[3px] bg-[#3182F6] rounded-t-full" />}
@@ -650,15 +649,15 @@ export function MyPage() {
             ))}
           </div>
 
-          <div className="p-4 md:p-10">
+          <div className="p-4 md:p-6">
             <AnimatePresence mode="wait">
               {activeTab === "activity" ? (
-                <motion.div key="activity" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-8 md:space-y-12">
+                <motion.div key="activity" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6 md:space-y-8">
                   <div>
-                    <h3 className="text-[16px] md:text-xl font-black text-[#191F28] mb-4 md:mb-8 px-1 md:px-2">예약 및 결제 현황</h3>
+                    <h3 className="text-[18px] md:text-[20px] font-bold text-[#191F28] mb-3 md:mb-4 px-1">예약 및 결제 현황</h3>
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-5">
                       {myBookings.length > 0 ? myBookings.map((booking) => (
-                        <div key={booking.id} className="flex flex-col bg-white rounded-[22px] md:rounded-[28px] border border-[#E5E8EB] p-5 md:p-7 transition-shadow hover:shadow-[0_8px_24px_rgba(0,0,0,0.06)]">
+                        <div key={booking.id} className="flex flex-col bg-white rounded-[20px] border border-[#E5E8EB] p-5 md:p-6 transition-shadow hover:shadow-[0_8px_24px_rgba(0,0,0,0.06)]">
                           {/* 가독성 개편: 상태 뱃지 하나 + 장소명 + "몇 월 며칠 ~ 며칠 · 몇 박" + 한 줄 정보 목록 +
                               맨 아래 "다음에 할 일" 박스. 버튼 동작(답사 확정 / 최종 확정 / 결제 이동)은 기존 그대로.
                               상세 팝업 대신 카드 안 "내 신청 내용"을 펼쳐서 본다. */}
@@ -834,34 +833,34 @@ export function MyPage() {
                           </div>
                         </div>
                       )) : (
-                        <div className="lg:col-span-2 py-14 md:py-20 text-center bg-white rounded-[22px] md:rounded-[32px] border border-dashed border-gray-200">
-                          <p className="text-[#ADB5BD] font-bold text-[13px] md:text-base">아직 신청 내역이 없습니다.</p>
+                        <div className="lg:col-span-2 py-12 text-center bg-[#F9FAFB] rounded-[20px]">
+                          <p className="text-[#8B95A1] font-medium text-[15px]">아직 신청 내역이 없어요.</p>
                         </div>
                       )}
                     </div>
                   </div>
 
                   <div>
-                    <div className="flex items-center justify-between mb-4 md:mb-8 px-1 md:px-2 pt-6 md:pt-10 border-t border-gray-100">
-                      <h3 className="text-[16px] md:text-xl font-black text-[#191F28]">내가 즐겨찾기한 장소</h3>
-                      <button onClick={() => navigate('/planner')} className="text-[13px] md:text-[14px] font-black text-[#3182F6] flex items-center gap-1 shrink-0">
+                    <div className="flex items-center justify-between mb-3 md:mb-4 px-1 pt-6 md:pt-8 border-t border-[#F2F4F6]">
+                      <h3 className="text-[18px] md:text-[20px] font-bold text-[#191F28]">내가 찜한 장소</h3>
+                      <button onClick={() => navigate('/planner')} className="text-[14px] font-bold text-[#3182F6] flex items-center gap-0.5 shrink-0">
                         플래너 보기 <ChevronRight className="w-4 h-4" />
                       </button>
                     </div>
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3 md:gap-6">
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3 md:gap-4">
                       {myFavorites.length > 0 ? myFavorites.map(fav => (
-                        <div key={fav.id} onClick={() => navigate(`/venue/${fav.id}`)} className="bg-white rounded-[22px] md:rounded-[32px] overflow-hidden border border-gray-100 shadow-sm group cursor-pointer hover:shadow-xl transition-all">
-                          <div className="h-36 md:h-44 overflow-hidden relative">
+                        <div key={fav.id} onClick={() => navigate(`/venue/${fav.id}`)} className="bg-white rounded-[20px] overflow-hidden border border-[#E5E8EB] group cursor-pointer hover:shadow-[0_8px_24px_rgba(0,0,0,0.06)] transition-shadow">
+                          <div className="h-36 md:h-40 overflow-hidden relative">
                             <img src={fav.images?.[0] || "https://images.unsplash.com/photo-1544427928-c49cdfebf194?q=80&w=500&auto=format&fit=crop"} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
                           </div>
-                          <div className="p-4 md:p-6">
-                            <h4 className="font-black text-[15px] md:text-lg text-[#191F28] mb-1 truncate">{fav.venueName || fav.name}</h4>
-                            <p className="text-[#8B95A1] font-bold text-[12px] md:text-sm flex items-center gap-1.5 truncate"><MapPin className="w-3.5 h-3.5 shrink-0" />{fav.location || "지역 정보 없음"}</p>
+                          <div className="p-4">
+                            <h4 className="font-bold text-[16px] text-[#191F28] mb-0.5 truncate">{fav.venueName || fav.name}</h4>
+                            <p className="text-[#6B7684] font-medium text-[14px] flex items-center gap-1 truncate"><MapPin className="w-3.5 h-3.5 shrink-0" />{fav.location || "지역 정보 없음"}</p>
                           </div>
                         </div>
                       )) : (
-                        <div onClick={() => navigate('/venues')} className="col-span-1 md:col-span-3 py-12 md:py-16 text-center bg-gray-50 rounded-[22px] md:rounded-[32px] border border-dashed border-gray-200 cursor-pointer">
-                          <p className="text-[#ADB5BD] font-bold text-[13px] md:text-base">찜한 장소가 없습니다.</p>
+                        <div onClick={() => navigate('/venues')} className="col-span-1 md:col-span-3 py-12 text-center bg-[#F9FAFB] hover:bg-[#F2F4F6] rounded-[20px] cursor-pointer transition-colors">
+                          <p className="text-[#8B95A1] font-medium text-[15px]">찜한 장소가 없어요. <span className="text-[#3182F6] font-bold">장소 둘러보기 ›</span></p>
                         </div>
                       )}
                     </div>
@@ -994,26 +993,28 @@ export function MyPage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-8 mt-5 md:mt-12 pb-12 md:pb-20">
-          <section className="p-6 md:p-10 bg-[#3182F6]/5 rounded-[24px] md:rounded-[40px] border border-blue-100 flex flex-col justify-between">
-            <div>
-              <div className="w-11 h-11 md:w-14 md:h-14 bg-white rounded-xl md:rounded-2xl flex items-center justify-center mb-4 md:mb-8 shadow-sm"><Wallet className="w-5 h-5 md:w-7 md:h-7 text-blue-600" /></div>
-              <h4 className="text-[17px] md:text-[22px] font-black text-[#191F28] mb-2 md:mb-3">투명한 거래 시스템</h4>
-              <p className="text-[#6B7684] font-semibold text-[13px] md:text-[16px] leading-relaxed break-keep">StayOn은 중간 마진 없이 교회 간 직거래를 지원하며, 소정의 운영 수수료 외에 추가 비용을 요구하지 않습니다.</p>
+        {/* 맨 아래 안내 2개 - 큰 박스 대신 한 줄짜리 배너로 작게 */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pb-10 md:pb-14">
+          <section className="px-5 py-4 bg-[#F2F8FF] rounded-[20px] flex items-center gap-3.5">
+            <div className="w-10 h-10 bg-white rounded-xl flex items-center justify-center shrink-0"><Wallet className="w-5 h-5 text-[#3182F6]" /></div>
+            <div className="flex-1 min-w-0">
+              <h4 className="text-[16px] font-bold text-[#191F28]">투명한 거래 시스템</h4>
+              <p className="text-[14px] font-medium text-[#4E5968] break-keep">중간 마진 없이, 운영 수수료 외 추가 비용이 없어요.</p>
             </div>
-            <button className="mt-5 md:mt-8 text-blue-600 font-black flex items-center gap-2 hover:translate-x-1 transition-transform text-[13px] md:text-base">정책 확인하기 <ArrowRight className="w-4 h-4 md:w-5 md:h-5" /></button>
+            <button onClick={() => navigate("/partner")} className="shrink-0 px-3 h-9 rounded-lg text-[14px] font-bold text-[#3182F6] hover:bg-white transition-colors flex items-center gap-0.5">
+              정책 보기 <ChevronRight className="w-4 h-4" />
+            </button>
           </section>
 
-          <section className="p-6 md:p-10 bg-[#191F28] rounded-[24px] md:rounded-[40px] text-white flex flex-col justify-between gap-6 md:gap-10 shadow-2xl relative overflow-hidden">
-            <div className="relative z-10">
-              <MessageCircle className="w-9 h-9 md:w-12 md:h-12 text-blue-500 mb-4 md:mb-8" />
-              <h4 className="text-[18px] md:text-[24px] font-black mb-2 md:mb-3 leading-tight">장소 등록이<br />막막하신가요?</h4>
-              <p className="text-gray-400 font-bold text-[13px] md:text-[16px]">전문 매니저가 무료로 등록 과정을 도와드립니다.</p>
+          <section className="px-5 py-4 bg-[#191F28] rounded-[20px] flex items-center gap-3.5">
+            <div className="w-10 h-10 bg-white/10 rounded-xl flex items-center justify-center shrink-0"><MessageCircle className="w-5 h-5 text-[#64A8FF]" /></div>
+            <div className="flex-1 min-w-0">
+              <h4 className="text-[16px] font-bold text-white">장소 등록이 막막하신가요?</h4>
+              <p className="text-[14px] font-medium text-white/70 break-keep">전문 매니저가 무료로 도와드려요.</p>
             </div>
             <button
               onClick={() => window.open("https://docs.google.com/forms/d/e/1FAIpQLSemG4_fbEYEct7zo9tZ2EN-cY-Jg5pP63ODqDkRNEhq0l47yQ/viewform?usp=publish-editor", "_blank")}
-              className="relative z-10 w-full py-4 md:py-5 bg-blue-600 text-white rounded-[18px] md:rounded-[24px] font-black shadow-lg hover:bg-blue-700 transition-all text-[14px] md:text-[16px]">1:1 매니저 연결하기</button>
-            <div className="absolute right-[-30px] top-[-30px] opacity-10 bg-white/10 w-64 h-64 rounded-full" />
+              className="shrink-0 px-3.5 h-9 bg-[#3182F6] hover:bg-[#1B64DA] text-white rounded-lg text-[14px] font-bold transition-colors">매니저 연결</button>
           </section>
         </div>
       </main>
