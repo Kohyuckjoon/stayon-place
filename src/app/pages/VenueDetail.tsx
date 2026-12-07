@@ -10,7 +10,7 @@ import {
   Car, Wind, Volume2, Info, Check,
   Square, Layout as LayoutIcon, Calendar, Monitor,
   Home, Coffee, Utensils, Lock, ChefHat, ShoppingBag, Ban, AlertCircle, X,
-  ChevronRight, Maximize2, MessageSquare, Pencil, Trash2, Plus, Bath, Camera, BookOpen, ClipboardCheck, Mic2
+  ChevronRight, Maximize2, MessageSquare, Pencil, Trash2, Plus, Bath, Camera, BookOpen, ClipboardCheck, Mic2, ExternalLink
 } from "lucide-react";
 import { VENUE_IMAGE_CATEGORIES, toDisplayImagesByCategory } from "../lib/venueImageCategories";
 import { motion, AnimatePresence } from "framer-motion";
@@ -888,8 +888,9 @@ export function VenueDetail() {
             <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
               <h3 className="text-[16px] font-black text-[#191f28] flex items-center gap-2.5">
                 <div className="w-1.5 h-5 bg-[#3182f6] rounded-full" /> 장소 리뷰
-                {venueReviews.length > 0 && (
-                  <span className="text-[13px] font-bold text-[#8b95a1]">{venueReviews.length}개</span>
+                {/* 블로그 후기 + 이용자 리뷰 합친 개수 */}
+                {venueReviews.length + (Array.isArray(venue.blogReviews) ? venue.blogReviews.length : 0) > 0 && (
+                  <span className="text-[13px] font-bold text-[#8b95a1]">{venueReviews.length + (Array.isArray(venue.blogReviews) ? venue.blogReviews.length : 0)}개</span>
                 )}
               </h3>
               <div className="flex items-center gap-1.5 md:gap-2 shrink-0">
@@ -907,6 +908,54 @@ export function VenueDetail() {
                 </Link>
               </div>
             </div>
+
+            {/* 네이버 블로그 후기 - 관리자가 /admin/venues 장소 상세 "블로그 후기"에 넣은 글.
+                제목·대표사진·앞부분 요약만 보여주고 누르면 블로그 원문(새 창)으로 이동.
+                네이버 사진은 다른 사이트 주소가 함께 가면 막혀서 referrerPolicy="no-referrer". */}
+            {/* 1개면 전체 너비 큰 카드(사진 크게), 2개 이상이면 PC 한 줄에 2개 */}
+            {Array.isArray(venue.blogReviews) && venue.blogReviews.length > 0 && (() => {
+              const single = venue.blogReviews.length === 1;
+              return (
+                <div className="mb-5">
+                  <p className="mb-2 px-1 flex items-center gap-1.5 text-[13px] font-bold text-[#4e5968]">
+                    <span className="w-4 h-4 rounded-full bg-[#03C75A] text-white text-[10px] font-black flex items-center justify-center">N</span>
+                    블로그 후기
+                  </p>
+                  <div className={`grid grid-cols-1 gap-3 ${single ? "" : "md:grid-cols-2"}`}>
+                    {venue.blogReviews.map((r: any) => (
+                      <a
+                        key={r.url}
+                        href={r.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={`group flex gap-3.5 bg-white rounded-2xl border border-[#f2f4f6] p-3.5 hover:border-[#C8EED6] hover:shadow-[0_4px_16px_rgba(0,0,0,0.05)] transition-all ${single ? "md:gap-5 md:p-4" : ""}`}
+                      >
+                        {r.image ? (
+                          <img src={r.image} referrerPolicy="no-referrer" alt="" loading="lazy" className={`w-24 h-24 rounded-xl object-cover shrink-0 bg-[#f2f4f6] ${single ? "md:w-52 md:h-36" : "md:w-28 md:h-28"}`} />
+                        ) : (
+                          <div className={`w-24 h-24 rounded-xl bg-[#f2f4f6] shrink-0 ${single ? "md:w-52 md:h-36" : "md:w-28 md:h-28"}`} />
+                        )}
+                        <div className="min-w-0 flex-1 flex flex-col">
+                          <p className={`text-[15px] font-bold text-[#191f28] leading-snug line-clamp-2 break-keep group-hover:underline ${single ? "md:text-[17px]" : ""}`}>{r.title}</p>
+                          {r.description && (
+                            <p className={`mt-1 text-[13px] font-medium text-[#6b7684] leading-snug line-clamp-2 break-keep ${single ? "md:mt-2 md:text-[14px] md:leading-relaxed" : ""}`}>{r.description}</p>
+                          )}
+                          <p className="mt-auto pt-2 flex items-center gap-1 text-[12px] md:text-[13px] font-bold text-[#03A94D]">
+                            네이버 블로그에서 보기
+                            <ExternalLink className="w-3.5 h-3.5" />
+                          </p>
+                        </div>
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              );
+            })()}
+
+            {/* 이용자 리뷰 소제목 - 블로그 후기와 같이 있을 때만 구분용으로 */}
+            {venueReviews.length > 0 && Array.isArray(venue.blogReviews) && venue.blogReviews.length > 0 && (
+              <p className="mb-2 px-1 text-[13px] font-bold text-[#4e5968]">이용자 리뷰</p>
+            )}
 
             {venueReviews.length > 0 ? (
               <div className="space-y-3">
@@ -949,7 +998,7 @@ export function VenueDetail() {
                   );
                 })}
               </div>
-            ) : (
+            ) : !(Array.isArray(venue.blogReviews) && venue.blogReviews.length > 0) && (
               <div className="bg-white rounded-2xl border border-[#f2f4f6] p-8 text-center">
                 <p className="text-[14px] font-bold text-[#8b95a1] mb-4">아직 이 장소에 대한 후기가 없어요.</p>
                 <Link

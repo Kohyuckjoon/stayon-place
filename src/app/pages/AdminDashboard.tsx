@@ -382,6 +382,9 @@ export function AdminDashboard() {
   const [boostAmount, setBoostAmount] = useState("7");
   const [boostUnit, setBoostUnit] = useState<"일" | "개월">("일");
   const [managerEmailInput, setManagerEmailInput] = useState("");
+  // 장소 상세 "블로그 후기" (네이버 블로그 글 링크 → 제목·사진 카드)
+  const [blogUrlInput, setBlogUrlInput] = useState("");
+  const [blogAdding, setBlogAdding] = useState(false);
 
   const AVAILABLE_BADGES = [
     { id: "stayon", label: "스테이온 인증", icon: ShieldCheck, color: "#3182F6", bg: "#E8F3FF" },
@@ -785,6 +788,43 @@ export function AdminDashboard() {
     } catch (error) {
       console.error("관리자 계정 추가 실패:", error);
       alert("관리자 계정 추가 중 오류가 발생했습니다.");
+    }
+  };
+
+  // 블로그 후기 추가: 서버(fetchBlogPreview)가 제목·대표사진·요약을 가져오고, venues.blogReviews에 저장
+  const handleAddBlogReview = async (id: string) => {
+    const url = blogUrlInput.trim();
+    if (!url || blogAdding) return;
+    setBlogAdding(true);
+    try {
+      const res: any = await httpsCallable(functions, "fetchBlogPreview")({ url });
+      if (!res.data?.success) { alert(res.data?.error || "글 정보를 가져오지 못했어요."); return; }
+      const preview = res.data.preview;
+      const current: any[] = selectedVenue?.blogReviews || [];
+      if (current.some((r) => r.url === preview.url)) { alert("이미 추가된 글이에요."); setBlogUrlInput(""); return; }
+      const updateData = { blogReviews: [...current, { ...preview, addedAt: new Date().toISOString() }] };
+      await updateDoc(doc(db, "venues", id), updateData);
+      setSelectedVenue((prev: any) => (prev && prev.id === id ? { ...prev, ...updateData } : prev));
+      setEditedVenue((prev: any) => (prev && prev.id === id ? { ...prev, ...updateData } : prev));
+      setBlogUrlInput("");
+    } catch (error) {
+      console.error("블로그 후기 추가 실패:", error);
+      alert("블로그 후기 추가 중 오류가 발생했습니다.");
+    } finally {
+      setBlogAdding(false);
+    }
+  };
+
+  const handleRemoveBlogReview = async (id: string, url: string) => {
+    if (!window.confirm("이 블로그 후기를 장소 상세에서 뺄까요?")) return;
+    try {
+      const updateData = { blogReviews: (selectedVenue?.blogReviews || []).filter((r: any) => r.url !== url) };
+      await updateDoc(doc(db, "venues", id), updateData);
+      setSelectedVenue((prev: any) => (prev && prev.id === id ? { ...prev, ...updateData } : prev));
+      setEditedVenue((prev: any) => (prev && prev.id === id ? { ...prev, ...updateData } : prev));
+    } catch (error) {
+      console.error("블로그 후기 삭제 실패:", error);
+      alert("블로그 후기 삭제 중 오류가 발생했습니다.");
     }
   };
 
@@ -1600,6 +1640,53 @@ export function AdminDashboard() {
                     className="shrink-0 px-3.5 py-2 bg-white border border-[#DBEAFE] text-[#1D4ED8] rounded-xl text-[13px] font-black hover:bg-[#F8FBFF] transition-all active:scale-95"
                   >
                     비밀번호 초기화
+                  </button>
+                </div>
+              </div>
+
+              {/* 블로그 후기: 네이버 블로그 글 주소를 넣으면 제목·대표사진·요약을 자동으로 가져와
+                  장소 상세 페이지 "리뷰" 칸에 카드로 보여준다. (본문 전체는 안 가져옴) */}
+              <div className="bg-[#F0FBF4] border border-[#C8EED6] rounded-2xl p-4">
+                <p className="text-[13px] font-black text-[#03A94D] mb-2.5 flex items-center gap-1.5">
+                  <span className="w-4 h-4 rounded-full bg-[#03C75A] text-white text-[10px] font-black flex items-center justify-center shrink-0">N</span>
+                  블로그 후기
+                  <span className="font-bold text-[#03A94D]/70">· 장소 상세 "리뷰" 칸에 보여요</span>
+                </p>
+                {(selectedVenue.blogReviews || []).length > 0 && (
+                  <div className="flex flex-col gap-1.5 mb-2.5">
+                    {selectedVenue.blogReviews.map((r: any) => (
+                      <div key={r.url} className="flex items-center gap-2.5 p-2 bg-white border border-[#C8EED6] rounded-xl">
+                        {r.image ? (
+                          <img src={r.image} referrerPolicy="no-referrer" alt="" className="w-12 h-12 rounded-lg object-cover shrink-0" />
+                        ) : (
+                          <div className="w-12 h-12 rounded-lg bg-[#F2F4F6] shrink-0" />
+                        )}
+                        <a href={r.url} target="_blank" rel="noopener noreferrer" className="flex-1 min-w-0 text-[13px] font-bold text-[#191F28] line-clamp-2 hover:underline">
+                          {r.title}
+                        </a>
+                        <button type="button" onClick={() => handleRemoveBlogReview(selectedVenue.id, r.url)} className="shrink-0 p-1.5 text-[#8B95A1] hover:text-[#F04452] transition-colors" aria-label="삭제">
+                          <X className="w-4 h-4" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <div className="flex items-center gap-2">
+                  <input
+                    type="url"
+                    value={blogUrlInput}
+                    onChange={(e) => setBlogUrlInput(e.target.value)}
+                    onKeyDown={(e) => { if (e.key === "Enter") handleAddBlogReview(selectedVenue.id); }}
+                    placeholder="https://blog.naver.com/아이디/글번호"
+                    className="flex-1 px-3 py-2 bg-white border border-[#E5E8EB] rounded-xl text-[13px] font-bold outline-none focus:border-[#03C75A]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => handleAddBlogReview(selectedVenue.id)}
+                    disabled={blogAdding}
+                    className="shrink-0 px-3.5 py-2 bg-[#03C75A] text-white rounded-xl text-[13px] font-black hover:bg-[#02B350] transition-all active:scale-95 disabled:opacity-60"
+                  >
+                    {blogAdding ? "가져오는 중…" : "추가"}
                   </button>
                 </div>
               </div>

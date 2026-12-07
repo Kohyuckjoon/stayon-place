@@ -159,6 +159,8 @@ export {
 
 export {syncBookingCalendar} from "./bookingCalendar";
 
+export {fetchBlogPreview} from "./blogPreview";
+
 export {sendVenueApplicantStatusEmail} from "./venueStatusEmail";
 
 // 관리자 대시보드("대시보드" 탭) 집계 전용 - functions/src/analytics.ts

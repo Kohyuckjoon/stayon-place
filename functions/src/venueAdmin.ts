@@ -20,7 +20,7 @@ const MAX_FAILS = 5;
 const LOCK_MS = 10 * 60 * 1000; // 5번 틀리면 10분 잠금
 const SESSION_MS = 2 * 60 * 60 * 1000; // 화면을 연 뒤 최대 2시간
 
-const isAdminEmail = (email?: string) =>
+export const isAdminEmail = (email?: string) =>
   !!email && ADMIN_EMAILS.includes(email.toLowerCase().trim());
 
 const hashPassword = (password: string, salt: string) =>
