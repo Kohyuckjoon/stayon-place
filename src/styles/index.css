@@ -18,6 +18,19 @@
   scrollbar-width: none;
 }
 
+/* 사이트 전체: 팝업·목록·탭 등 화면 안의 스크롤 막대(기둥)는 전부 숨긴다. 스크롤 자체는 그대로 된다.
+   (페이지 맨 오른쪽 브라우저 기본 스크롤만 남김) 일부 파일의 .custom-scrollbar 같은 개별 스타일보다
+   항상 이기도록 !important. */
+*:not(html) {
+  -ms-overflow-style: none !important;
+  scrollbar-width: none !important;
+}
+*:not(html)::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
 /* "NEW" 말풍선 - 위아래로 살짝 통통 (2초 주기). 움직임 줄이기 설정한 사용자에겐 멈춤. */
 @keyframes new-badge-bob {
   0%, 60%, 100% { transform: translateY(0); }

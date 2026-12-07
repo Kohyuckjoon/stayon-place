@@ -239,7 +239,8 @@ export function VenueList() {
       setLoading(false);
     });
 
-    const qBookings = query(collection(db, "bookings"));
+    // 예약 원본(bookings)은 개인정보가 있어 잠겨 있다. 날짜만 담긴 공개용 목록을 읽는다.
+    const qBookings = query(collection(db, "bookingCalendar"));
     const unsubscribeBookings = onSnapshot(qBookings, (snapshot) => {
       const bData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
       setAllBookings(bData);

@@ -15,7 +15,6 @@ import { BookingDetailModal } from "../components/BookingDetailModal";
 import { MyShirtsManagerTab } from "../components/MyShirtsManagerTab";
 import { MyGoodsManagerTab } from "../components/MyGoodsManagerTab";
 import { MyVehicleFleetManagerTab } from "../components/MyVehicleFleetManagerTab";
-import { MyVenueCoreManagerTab } from "../components/MyVenueCoreManagerTab";
 import { MyTeamManagerTab } from "../components/MyTeamManagerTab";
 import { httpsCallable } from "firebase/functions";
 import { showAlert, showConfirm } from "../lib/dialog";
@@ -167,7 +166,6 @@ export function MyPage() {
   const [selectedShirtId, setSelectedShirtId] = useState<string | null>(null);
   const [selectedGoodsId, setSelectedGoodsId] = useState<string | null>(null);
   const [selectedVehicleId, setSelectedVehicleId] = useState<string | null>(null);
-  const [selectedVenueId, setSelectedVenueId] = useState<string | null>(null);
   const [selectedTeamId, setSelectedTeamId] = useState<string | null>(null);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -632,7 +630,8 @@ export function MyPage() {
           <div className="flex overflow-x-auto scrollbar-hide border-b border-[#F2F4F6] px-3 md:px-4">
             {[
               { id: "activity", label: "내 활동" },
-              { id: "myVenues", label: "장소 관리자" },
+              // 장소 관리자 탭은 권한(등록자 또는 /admin/venues?tab=approved에서 추가된 이메일)을 받은 분에게만
+              ...(myVenues.length > 0 ? [{ id: "myVenues", label: "장소 관리자" }] : []),
               ...(myShirts.length > 0 ? [{ id: "myShirts", label: "티셔츠 관리자" }] : []),
               ...(myGoodsList.length > 0 ? [{ id: "myGoods", label: "굿즈 관리자" }] : []),
               ...(myVehicles.length > 0 ? [{ id: "myVehicles", label: "차량 관리자" }] : []),
@@ -774,14 +773,14 @@ export function MyPage() {
                                 <div className="flex flex-col gap-2">
                                   <button
                                     onClick={() => handleFinalPlaceConfirm(booking)}
-                                    className="flex-1 h-12 bg-[#191F28] text-white rounded-xl font-bold active:scale-[0.98] transition-all flex items-center justify-center gap-1.5 text-[15px]"
+                                    className="h-12 shrink-0 bg-[#191F28] text-white rounded-xl font-bold active:scale-[0.98] transition-all flex items-center justify-center gap-1.5 text-[15px]"
                                   >
                                     <CheckCircle2 className="w-5 h-5 text-[#64A8FF]" /> 장소 최종 확정하기
                                   </button>
                                   {/* 답사 다녀오기 직전/직후 현장에서 폰으로 바로 체크할 수 있는 체크리스트 도구로 연결 */}
                                   <button
                                     onClick={() => navigate(`/checklist/new${booking.venueId ? `?venueId=${booking.venueId}` : ""}`)}
-                                    className="flex-1 h-12 bg-white border border-[#E5E8EB] text-[#3182F6] rounded-xl font-bold active:scale-[0.98] transition-all flex items-center justify-center gap-1.5 text-[14px]"
+                                    className="h-12 shrink-0 bg-white border border-[#E5E8EB] text-[#3182F6] rounded-xl font-bold active:scale-[0.98] transition-all flex items-center justify-center gap-1.5 text-[14px]"
                                   >
                                     <ClipboardList className="w-4 h-4" /> 사전답사 체크리스트 쓰기
                                   </button>
@@ -880,25 +879,14 @@ export function MyPage() {
 
                   <div className="space-y-6 pt-2 md:pt-6">
                     {myVenues.length > 0 ? (
-                      <>
-                        {myVenues.length > 1 && (
-                          <div className="flex gap-2 overflow-x-auto pb-1">
-                            {myVenues.map((v) => (
-                              <button
-                                key={v.id}
-                                onClick={() => setSelectedVenueId(v.id)}
-                                className={`shrink-0 px-4 py-2.5 rounded-xl text-[13px] font-bold whitespace-nowrap transition-all ${(selectedVenueId || myVenues[0].id) === v.id ? "bg-[#191F28] text-white" : "bg-[#F2F4F6] text-[#6B7684] hover:bg-[#E5E8EB]"}`}
-                              >
-                                {v.venueName}
-                              </button>
-                            ))}
-                          </div>
-                        )}
-                        {(() => {
-                          const current = myVenues.find((v) => v.id === selectedVenueId) || myVenues[0];
-                          return current && <MyVenueCoreManagerTab key={current.id} venue={current} />;
-                        })()}
-                      </>
+                      // 장소 관리(예약 달력·설명·가격·사진·날짜 막기)는 별도 화면(/venue-admin)에서만 - 새 창으로 연다.
+                      <button
+                        type="button"
+                        onClick={() => window.open("/venue-admin", "_blank", "noopener")}
+                        className="w-full h-14 bg-[#191F28] hover:bg-[#333D4B] text-white rounded-2xl font-bold text-[16px] transition-colors"
+                      >
+                        장소 관리자
+                      </button>
                     ) : (
                       <div className="py-20 text-center bg-gray-50 rounded-[40px] border border-dashed border-gray-200">
                         <Building2 className="w-12 h-12 text-gray-200 mx-auto mb-4" />

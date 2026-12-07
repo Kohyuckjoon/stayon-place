@@ -149,6 +149,16 @@ export {
   expireStaleVenueBlockRequests,
 } from "./venueBlockRequest";
 
+export {
+  venueAdminStatus,
+  setVenueAdminPassword,
+  verifyVenueAdminPassword,
+  getVenueAdminData,
+  resetVenueAdminPassword,
+} from "./venueAdmin";
+
+export {syncBookingCalendar} from "./bookingCalendar";
+
 export {sendVenueApplicantStatusEmail} from "./venueStatusEmail";
 
 // 관리자 대시보드("대시보드" 탭) 집계 전용 - functions/src/analytics.ts

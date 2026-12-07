@@ -11,6 +11,8 @@ import { VenueDetail } from "./pages/VenueDetail";
 const VenueReviewWrite = lazyPage(() => import("./pages/VenueReviewWrite"), "default");
 import { Booking } from "./pages/Booking";
 const MyPage = lazyPage(() => import("./pages/MyPage"), "MyPage");
+// 장소 관리자 화면 (각 교회 장소 담당자용, /admin과 별개)
+const VenueAdmin = lazyPage(() => import("./pages/VenueAdmin"), "VenueAdmin");
 const RegisterVenue = lazyPage(() => import("./pages/RegisterVenue"), "RegisterVenue");
 const MissionVenueRegistrationForm = lazyPage(() => import("./pages/MissionVenueRegistrationForm"), "default");
 const About = lazyPage(() => import("./pages/About"), "About");
@@ -353,6 +355,12 @@ export const router = createBrowserRouter([
         element: <FreeBoardWrite />
       },
     ],
+  },
+
+  /* --- 장소 관리자 화면: /admin처럼 스테이온 헤더·푸터 없이 별도 화면 (마이페이지에서 새 창으로 연다) --- */
+  {
+    path: "venue-admin",
+    element: <Suspense fallback={<PageLoading />}><VenueAdmin /></Suspense>,
   },
 
   /* --- 관리자 섹션: 경로 구조 명확화 --- */

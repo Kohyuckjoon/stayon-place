@@ -47,6 +47,82 @@ function SnsLinks({ links, onNavigate }: { links: SocialLinks; onNavigate?: () =
   );
 }
 
+// PC 헤더 SNS 버튼: 2.4초마다 아이콘이 다음 채널로 바뀌고, 누르면 아래로 채널 목록이 펼쳐진다.
+function HeaderSnsButton({ links }: { links: SocialLinks }) {
+  const channels = SOCIAL_CHANNELS.filter((sns) => links[sns.key]);
+  const [idx, setIdx] = useState(0);
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (channels.length < 2 || open) return;
+    const t = setInterval(() => setIdx((i) => (i + 1) % channels.length), 2400);
+    return () => clearInterval(t);
+  }, [channels.length, open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener("mousedown", close);
+    return () => document.removeEventListener("mousedown", close);
+  }, [open]);
+
+  if (channels.length === 0) return null;
+  const current = channels[idx % channels.length];
+
+  return (
+    <div ref={ref} className="relative hidden lg:block shrink-0">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-label="스테이온 SNS 채널 보기"
+        aria-expanded={open}
+        className="relative block w-8 h-8 rounded-full overflow-hidden transition-transform hover:scale-105 active:scale-95"
+      >
+        <AnimatePresence initial={false} mode="popLayout">
+          <motion.span
+            key={current.key}
+            initial={{ y: 18, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: -18, opacity: 0 }}
+            transition={{ duration: 0.35, ease: "easeOut" }}
+            className="absolute inset-0 block"
+          >
+            {current.mark}
+          </motion.span>
+        </AnimatePresence>
+      </button>
+
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.15 }}
+            className="absolute right-0 top-full mt-3 w-[220px] bg-white rounded-2xl border border-[#F2F4F6] shadow-[0_12px_32px_rgba(0,0,0,0.12)] p-2 z-50"
+          >
+            <p className="px-2.5 pt-1.5 pb-1 text-[12px] font-bold text-[#8B95A1]">스테이온 소식 받아보기</p>
+            {channels.map((sns) => (
+              <a
+                key={sns.key}
+                href={links[sns.key]}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setOpen(false)}
+                className="flex items-center gap-3 px-2.5 py-2 rounded-xl hover:bg-[#F2F4F6] transition-colors"
+              >
+                <span className="w-8 h-8 block shrink-0">{sns.mark}</span>
+                <span className="text-[14px] font-bold text-[#191F28]">{sns.fullLabel}</span>
+              </a>
+            ))}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
 export function Header() {
   const churchDirectoryEnabled = useFeatureFlag("churchDirectoryEnabled");
   const socialLinks = useSocialLinks();
@@ -733,6 +809,15 @@ export function Header() {
               </div> */}
 
               <div className="w-[1px] h-4 bg-[#E5E8EB] mx-2 shrink-0" />
+
+              {/* SNS 바로가기 - PC 헤더에 버튼 하나. 아이콘이 블로그 → 인스타 → 쓰레드 → 페이스북 순으로
+                  번갈아 바뀌고, 누르면 채널 목록이 펼쳐진다. 관리자(/admin/sns)에서 주소를 넣은 채널만. */}
+              {hasSocialLinks && socialLinks && (
+                <>
+                  <HeaderSnsButton links={socialLinks} />
+                  <div className="hidden lg:block w-[1px] h-4 bg-[#E5E8EB] mx-2 shrink-0" />
+                </>
+              )}
 
               <div className="flex items-center gap-3 shrink-0">
                 <div

@@ -788,6 +788,19 @@ export function AdminDashboard() {
     }
   };
 
+  // 장소 관리자 화면(/venue-admin) 비밀번호 초기화 (functions/src/venueAdmin.ts)
+  const handleResetVenueAdminPassword = async (id: string, venueName: string) => {
+    if (!window.confirm(`"${venueName}" 담당자의 장소 관리자 화면 비밀번호를 초기화할까요?\n담당자가 다음에 들어갈 때 새 비밀번호를 만들게 됩니다.`)) return;
+    try {
+      const res: any = await httpsCallable(functions, "resetVenueAdminPassword")({ venueId: id });
+      if (!res.data?.success) { alert(res.data?.error || "초기화 중 오류가 발생했습니다."); return; }
+      alert(res.data.count > 0 ? "초기화했어요. 담당자가 다음에 들어갈 때 새 비밀번호를 만들면 됩니다." : "아직 비밀번호를 만든 담당자가 없어요.");
+    } catch (error) {
+      console.error("장소 관리자 비밀번호 초기화 실패:", error);
+      alert("초기화 중 오류가 발생했습니다.");
+    }
+  };
+
   const handleRemoveManagerEmail = async (id: string, email: string) => {
     try {
       const next = (selectedVenue?.managerEmails || []).filter((e: string) => e !== email);
@@ -1575,6 +1588,18 @@ export function AdminDashboard() {
                     className="shrink-0 px-3.5 py-2 bg-[#3182F6] text-white rounded-xl text-[13px] font-black hover:bg-[#1B64DA] transition-all active:scale-95"
                   >
                     추가
+                  </button>
+                </div>
+                {/* 장소 관리자 화면(/venue-admin) 전용 비밀번호 초기화 - 비밀번호는 관리자도 볼 수 없고 지우기만 한다.
+                    지우면 담당자가 다음에 들어갈 때 새로 만든다. 등록자 + 위 관리자 계정 모두 대상. */}
+                <div className="mt-3 pt-3 border-t border-[#DBEAFE] flex items-center justify-between gap-2">
+                  <p className="text-[12px] font-bold text-[#1D4ED8]/80 break-keep">장소 관리자 화면 비밀번호를 잊으셨나요?</p>
+                  <button
+                    type="button"
+                    onClick={() => handleResetVenueAdminPassword(selectedVenue.id, selectedVenue.venueName)}
+                    className="shrink-0 px-3.5 py-2 bg-white border border-[#DBEAFE] text-[#1D4ED8] rounded-xl text-[13px] font-black hover:bg-[#F8FBFF] transition-all active:scale-95"
+                  >
+                    비밀번호 초기화
                   </button>
                 </div>
               </div>

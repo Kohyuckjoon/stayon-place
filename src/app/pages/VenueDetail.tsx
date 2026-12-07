@@ -19,6 +19,21 @@ import AvailabilityCalendar from '../pages/AvailabilityCalendar';
 import { showAlert, showConfirm } from "../lib/dialog";
 import { OtherVenues } from "../components/OtherVenues";
 
+// 전화 예약 - 스테이온 고객센터 (푸터와 같은 번호)
+const STAYON_PHONE = "0502-1937-0615";
+
+// "경남 통영시 광도면 무량2길 62" → "경남 통영시 광도면"
+// 도로명(…로/…길)이나 번지(숫자)가 나오기 전까지, 최대 3단어만 남긴다.
+function toNeighborhood(location?: string) {
+  const out: string[] = [];
+  for (const word of String(location || "").trim().split(/\s+/).filter(Boolean)) {
+    if (/\d/.test(word) || /(로|길)$/.test(word)) break;
+    out.push(word);
+    if (out.length >= 3) break;
+  }
+  return out.join(" ");
+}
+
 // 사진이 최대 100장 넘게 등록될 수 있게 되면서, "사진" 탭을 처음 누를 때 수십 장이
 // 한꺼번에 다운로드되느라 버튼을 눌러도 한동안 반응이 없는 것처럼 보이는 문제가 있었다.
 // 1) loading="lazy"로 화면에 실제로 보이는 사진만 그때그때 불러오게 하고,
@@ -138,8 +153,9 @@ export function VenueDetail() {
   // 1. 실시간 예약 확정 데이터 가져오기 (기존 로직 유지)
   useEffect(() => {
     if (!id) return;
+    // 예약 원본(bookings)은 개인정보가 있어 잠겨 있다. 날짜만 담긴 공개용 목록을 읽는다.
     const q = query(
-      collection(db, "bookings"),
+      collection(db, "bookingCalendar"),
       where("venueId", "==", id),
       where("status", "in", ["approved", "deposit_paid"])
     );
@@ -645,10 +661,17 @@ export function VenueDetail() {
             <h1 className="text-[22px] md:text-[24px] font-black text-[#191f28] mb-2 tracking-tighter leading-tight break-keep">
               {venue.venueName}
             </h1>
-            <p className="flex items-start gap-1.5 text-[#4e5968] text-[14px] font-semibold mb-3 opacity-80 break-keep">
-              <MapPin className="w-4 h-4 text-[#3182f6] shrink-0 mt-0.5" />
-              {venue.location} {venue.addressDetail}
-            </p>
+            {/* 주소는 동네(시·군·구·읍·면·동)까지만 보여준다. 상세 주소를 보고 스테이온을 거치지 않고
+                바로 찾아가 답사하는 일이 생겨서, 상세 주소는 예약이 확정된 뒤 마이페이지에서 안내한다. */}
+            <div className="mb-3">
+              <p className="flex items-start gap-1.5 text-[#4e5968] text-[14px] font-semibold opacity-80 break-keep">
+                <MapPin className="w-4 h-4 text-[#3182f6] shrink-0 mt-0.5" />
+                {toNeighborhood(venue.location) || "지역 정보 없음"}
+              </p>
+              <p className="text-[12px] font-medium text-[#8b95a1] mt-1 ml-[22px] break-keep">
+                상세 주소는 예약이 확정되면 알려드려요
+              </p>
+            </div>
             {venue.tags?.length > 0 && (
               <div className="flex flex-wrap gap-1.5 mb-4">
                 {venue.tags.map((tag: string) => (
@@ -666,18 +689,53 @@ export function VenueDetail() {
                 <span className="text-[19px] font-black text-[#3182f6]">{Number(venue.price || 0).toLocaleString()}<small className="text-[13px] ml-1 font-bold">원</small></span>
               </div>
             </div>
-            <div className="border-t border-[#f2f4f6] my-4" />
 
-            <div>
-              <h3 className="text-[16px] font-black text-[#191f28] mb-3 flex items-center gap-2.5">
-                <div className="w-1.5 h-5 bg-[#3182f6] rounded-full" /> 답사 체크포인트
-              </h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <CheckItem icon={<Monitor className="w-5 h-5" />} label="프로젝터" value={venue.projector || '확인 필요'} />
-                <CheckItem icon={<Wind className="w-5 h-5" />} label="에어컨 시설" value={venue.airConditioner ? '설치됨' : '없음'} />
-                <CheckItem icon={<Car className="w-5 h-5" />} label="주차 정보" value={venue.parkingCapacity || '문의'} />
-                <CheckItem icon={<Volume2 className="w-5 h-5" />} label="야간 소음 제한" value={venue.nightEventLimit || '없음'} />
-              </div>
+            {/* 예약 안내 - 예약 버튼이 페이지 맨 아래에만 있어서 못 보고 지나치는 분들이 많아,
+                가격 바로 아래에 "전화 한 통이면 스테이온이 다 처리" + 기존 온라인 신청을 함께 둔다. */}
+            <div className="mt-4 p-4 bg-[#F2F8FF] rounded-2xl">
+              <p className="text-[16px] font-bold text-[#191f28] break-keep">마음에 드셨나요?</p>
+              <p className="text-[14px] font-medium text-[#4e5968] mt-0.5 mb-3 break-keep">
+                사전답사부터 예약·결제까지 스테이온이 모두 처리해 드려요.
+              </p>
+              <a
+                href={`tel:${STAYON_PHONE}`}
+                className="w-full h-[52px] bg-[#3182f6] hover:bg-[#1b64da] text-white rounded-xl font-bold text-[16px] flex items-center justify-center gap-2 transition-colors active:scale-[0.98]"
+              >
+                <Phone className="w-5 h-5" /> 전화로 1분 만에 예약하기
+              </a>
+              <p className="text-center text-[13px] font-medium text-[#6b7684] mt-1.5">
+                스테이온 고객센터 <span className="font-bold text-[#191f28]">{STAYON_PHONE}</span>
+              </p>
+              <button
+                type="button"
+                onClick={user ? () => navigate(`/booking/${id}`) : loginWithGoogle}
+                className="w-full h-12 mt-3 bg-white hover:bg-[#F9FAFB] text-[#3182f6] border border-[#D6E8FF] rounded-xl font-bold text-[15px] flex items-center justify-center gap-1.5 transition-colors"
+              >
+                {user ? "온라인으로 예약 신청하기" : <><Lock className="w-4 h-4" /> 로그인 후 온라인 예약 신청</>}
+              </button>
+            </div>
+
+            {/* 직거래 경고 */}
+            <div className="mt-2.5 flex items-start gap-2 px-3.5 py-3 bg-[#F9FAFB] rounded-xl">
+              <AlertCircle className="w-4 h-4 text-[#8b95a1] shrink-0 mt-0.5" />
+              <p className="text-[13px] font-medium text-[#6b7684] leading-relaxed break-keep">
+                스테이온을 거치지 않은 직거래가 확인되면 <span className="font-bold text-[#4e5968]">장소 게시가 내려가며</span>,
+                장소를 제공해 주신 목사님께 피해가 갈 수 있어요. 문의와 답사도 꼭 스테이온을 통해 진행해 주세요.
+              </p>
+            </div>
+          </section>
+
+          {/* 답사 체크포인트 - 사진·예약 상자 바로 아래 전체 너비 한 줄 (PC 4칸 / 모바일 2칸).
+              예전엔 오른쪽 예약 상자 안에 있어서 상자가 사진보다 길어지고 사진 아래가 비었다. */}
+          <section className={`${hideInPhotos} lg:col-span-2 lg:row-start-2 bg-white rounded-[24px] p-5 shadow-[0_4px_20px_rgba(0,0,0,0.03)] border border-[#f2f4f6]`}>
+            <h3 className="text-[16px] font-black text-[#191f28] mb-1 sm:mb-3 flex items-center gap-2.5">
+              <div className="w-1.5 h-5 bg-[#3182f6] rounded-full" /> 답사 체크포인트
+            </h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 sm:gap-2.5">
+              <CheckItem icon={<Monitor className="w-5 h-5" />} label="프로젝터" value={venue.projector || '확인 필요'} />
+              <CheckItem icon={<Wind className="w-5 h-5" />} label="에어컨 시설" value={venue.airConditioner ? '설치됨' : '없음'} />
+              <CheckItem icon={<Car className="w-5 h-5" />} label="주차 정보" value={venue.parkingCapacity || '문의'} />
+              <CheckItem icon={<Volume2 className="w-5 h-5" />} label="야간 소음 제한" value={venue.nightEventLimit || '없음'} />
             </div>
           </section>
 
@@ -690,7 +748,7 @@ export function VenueDetail() {
               캘린더 아래가 비는 자리를 광고로 채운다. 모바일은 빈 공간이 없어 광고를 넣지 않는다. */}
           {/* self-stretch + 광고 flex-1: 왼쪽(캘린더+광고) 합친 높이가 오른쪽 시설 정보 카드 높이와
               항상 같도록, 남는 높이는 광고가 늘었다 줄었다 하며 채운다(캘린더 크기는 고정). */}
-          <div className={`${hideInPhotos} lg:col-start-1 lg:row-start-2 lg:self-stretch flex flex-col gap-4 lg:gap-5`}>
+          <div className={`${hideInPhotos} lg:col-start-1 lg:row-start-3 lg:self-stretch flex flex-col gap-4 lg:gap-5`}>
           <section className="bg-white rounded-[24px] p-5 shadow-[0_4px_20px_rgba(0,0,0,0.03)] border border-[#f2f4f6] flex flex-col">
             <div className="flex items-center justify-between mb-3">
               <div className="flex flex-col gap-0.5">
@@ -739,13 +797,13 @@ export function VenueDetail() {
           </div>
 
           {/* 상세 시설 정보 - 우측 컬럼 3번째 */}
-          <div className={`${hideInPhotos} lg:col-start-2 lg:row-start-2 lg:self-stretch bg-white rounded-[24px] p-5 shadow-[0_4px_20px_rgba(0,0,0,0.03)] border border-[#f2f4f6] space-y-6`}>
+          <div className={`${hideInPhotos} lg:col-start-2 lg:row-start-3 lg:self-stretch bg-white rounded-[24px] p-5 shadow-[0_4px_20px_rgba(0,0,0,0.03)] border border-[#f2f4f6] space-y-4 sm:space-y-6`}>
             {/* 1. 상세 시설 정보 */}
             <div>
-              <h3 className="text-[16px] font-black text-[#191f28] mb-3 flex items-center gap-2.5">
+              <h3 className="text-[16px] font-black text-[#191f28] mb-1 sm:mb-3 flex items-center gap-2.5">
                 <div className="w-1.5 h-5 bg-[#3182f6] rounded-full" /> 상세 시설 정보
               </h3>
-              <div className="bg-[#f9fafb] rounded-2xl border border-[#f2f4f6] overflow-hidden">
+              <div className="sm:bg-[#f9fafb] sm:rounded-2xl sm:border sm:border-[#f2f4f6] overflow-hidden">
                 <InfoRow icon={<Square className="w-4 h-4" />} label="강당 수용 인원" value={venue.hallSize ? `${venue.hallSize}명` : '-'} />
                 <InfoRow icon={<LayoutIcon className="w-4 h-4" />} label="음향/조명" value={venue.soundSystem || '-'} />
                 <InfoRow icon={<Info className="w-4 h-4" />} label="보유 악기" value={venue.instruments || '-'} />
@@ -760,10 +818,10 @@ export function VenueDetail() {
 
             {/* 2. 식사 정보 */}
             <div>
-              <h3 className="text-[16px] font-black text-[#191f28] mb-3 flex items-center gap-2.5">
+              <h3 className="text-[16px] font-black text-[#191f28] mb-1 sm:mb-3 flex items-center gap-2.5">
                 <Utensils className="w-4 h-4 text-[#3182f6]" /> 식사 정보
               </h3>
-              <div className="bg-[#f9fafb] rounded-2xl border border-[#f2f4f6] p-4 space-y-3.5">
+              <div className="sm:bg-[#f9fafb] sm:rounded-2xl sm:border sm:border-[#f2f4f6] pt-2 sm:p-4 space-y-3 sm:space-y-3.5">
                 <div className="flex flex-wrap gap-2">
                   {venue.mealOption?.includes('provided') && (
                     <div className="flex items-center gap-1.5 px-3 py-1.5 bg-[#e8f3ff] text-[#1b64da] rounded-xl text-[12px] font-black">
@@ -951,6 +1009,25 @@ export function VenueDetail() {
         {/* 배치 그리드 끝 */}
       </main>
 
+      {/* 모바일 하단 고정 예약 바 - 오른쪽 아래 카카오 문의 버튼(56px, right-4)과 겹치지 않게
+          그 왼쪽 자리만 쓰고, 높이도 카카오 버튼과 같은 56px로 맞춘다. PC는 가격 아래 안내로 충분해서 숨김.
+          사진 전체 화면 보기 중에는 가리지 않게 숨긴다. (페이지 아래 여백은 기존 pb-40으로 충분) */}
+      <div className={`${isModalOpen ? "hidden" : "flex"} lg:hidden fixed bottom-4 left-4 right-[84px] z-[998] gap-2`}>
+        <a
+          href={`tel:${STAYON_PHONE}`}
+          className="flex-1 h-14 bg-[#3182f6] active:bg-[#1b64da] text-white rounded-2xl font-bold text-[15px] flex items-center justify-center gap-1.5 shadow-[0_8px_20px_rgba(49,130,246,0.3)]"
+        >
+          <Phone className="w-[18px] h-[18px]" /> 전화로 예약
+        </a>
+        <button
+          type="button"
+          onClick={user ? () => navigate(`/booking/${id}`) : loginWithGoogle}
+          className="flex-1 h-14 bg-white text-[#3182f6] border border-[#D6E8FF] rounded-2xl font-bold text-[15px] flex items-center justify-center gap-1.5 shadow-[0_8px_20px_rgba(0,0,0,0.08)]"
+        >
+          {!user && <Lock className="w-4 h-4" />} 예약 신청
+        </button>
+      </div>
+
       {/* 하단 액션 바 */}
       {/* <footer className="fixed bottom-0 left-0 w-full bg-white/90 backdrop-blur-2xl border-t border-gray-100 px-6 py-5 pb-12 z-[100] shadow-[0_-10px_30px_rgba(0,0,0,0.03)]">
         <div className="max-w-2xl mx-auto">
@@ -1011,15 +1088,18 @@ export function VenueDetail() {
 // }
 function CheckItem({ icon, label, value }: any) {
   return (
-    <div className="flex flex-col gap-2 p-4 bg-white rounded-2xl border border-[#f2f4f6]">
-      <div className="flex items-center gap-2.5">
-        <div className="text-[#3182f6] bg-[#f2f8ff] p-2 rounded-xl">
-          {icon}
-        </div>
-        <span className="text-[#8b95a1] font-bold text-[13px]">{label}</span>
+    // 아이콘은 왼쪽, 오른쪽에 항목명 + 내용. 내용이 길어도(예: "빔프로젝터 / 대형 스크린 / ...")
+    // 한 줄 전체 너비를 써서 읽기 쉽게.
+    // 모바일: 상자 없이 얇은 구분선 목록 (여백 최소). 태블릿·PC: 칸마다 상자.
+    <div className="flex items-start gap-3 py-3 border-b border-[#f2f4f6] last:border-b-0 sm:p-4 sm:bg-white sm:rounded-2xl sm:border sm:last:border">
+      <div className="shrink-0 text-[#3182f6] bg-[#f2f8ff] p-1.5 sm:p-2 rounded-xl">
+        {icon}
       </div>
-      <div className="text-[#191f28] font-semibold text-[14px] leading-relaxed whitespace-pre-wrap break-keep">
-        {value}
+      <div className="min-w-0 flex-1">
+        <p className="text-[#8b95a1] font-bold text-[12px] sm:text-[13px]">{label}</p>
+        <p className="mt-0.5 text-[#191f28] font-semibold text-[14px] leading-snug whitespace-pre-wrap break-keep">
+          {value}
+        </p>
       </div>
     </div>
   );
@@ -1039,12 +1119,14 @@ function CheckItem({ icon, label, value }: any) {
 
 function InfoRow({ icon, label, value, last }: any) {
   return (
-    <div className={`flex items-start justify-between gap-3 px-5 py-3.5 ${!last ? 'border-b border-[#f2f4f6]' : ''}`}>
-      <div className="text-[#8b95a1] font-bold text-[14px] flex items-center gap-2.5 shrink-0 pt-0.5">
+    // 모바일: 항목명(위) + 내용(아래, 왼쪽 정렬) - 여러 줄 내용도 전체 너비로 읽기 쉽게.
+    // 태블릿·PC: 항목명 왼쪽 / 내용 오른쪽 (기존 그대로)
+    <div className={`flex flex-col gap-1 py-3 sm:flex-row sm:items-start sm:justify-between sm:gap-3 sm:px-5 sm:py-3.5 ${!last ? 'border-b border-[#f2f4f6]' : ''}`}>
+      <div className="text-[#8b95a1] font-bold text-[12px] sm:text-[14px] flex items-center gap-1.5 sm:gap-2.5 shrink-0 sm:pt-0.5">
         <div className="opacity-70 shrink-0">{icon}</div>
         <span className="whitespace-nowrap">{label}</span>
       </div>
-      <span className="text-[#191f28] font-semibold text-[14px] text-right whitespace-pre-wrap break-keep">{value}</span>
+      <span className="text-[#191f28] font-semibold text-[14px] leading-snug text-left sm:text-right whitespace-pre-wrap break-keep">{value}</span>
     </div>
   );
 }
