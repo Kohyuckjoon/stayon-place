@@ -159,7 +159,7 @@ export function MyVenueCoreManagerTab({ venue }: { venue: any }) {
             value={description}
             onChange={(e) => { setDescription(e.target.value); setInfoSaved(false); }}
             placeholder="장소 소개를 입력해주세요"
-            className="w-full min-h-[160px] px-4 py-3.5 bg-[#F2F4F6] rounded-xl text-[15px] font-medium text-[#191F28] leading-relaxed outline-none border border-transparent focus:border-[#3182F6] focus:bg-white transition-colors resize-y"
+            className="w-full min-h-[160px] px-4 py-3.5 bg-[#F2F4F6] rounded-xl text-[16px] md:text-[15px] font-medium text-[#191F28] leading-relaxed outline-none border border-transparent focus:border-[#3182F6] focus:bg-white transition-colors resize-y"
           />
         </div>
         <div>
@@ -169,7 +169,7 @@ export function MyVenueCoreManagerTab({ venue }: { venue: any }) {
             onChange={(e) => { setPrice(e.target.value.replace(/[^0-9]/g, "")); setInfoSaved(false); }}
             inputMode="numeric"
             placeholder="가격"
-            className="w-full h-12 px-4 bg-[#F2F4F6] rounded-xl text-[15px] font-medium text-[#191F28] outline-none border border-transparent focus:border-[#3182F6] focus:bg-white transition-colors"
+            className="w-full h-12 px-4 bg-[#F2F4F6] rounded-xl text-[16px] md:text-[15px] font-medium text-[#191F28] outline-none border border-transparent focus:border-[#3182F6] focus:bg-white transition-colors"
           />
         </div>
         <button

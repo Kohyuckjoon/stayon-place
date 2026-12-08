@@ -151,6 +151,7 @@ export function RegisterVenue() {
   const [categoryPreviewUrls, setCategoryPreviewUrls] = useState<Record<VenueImageCategoryKey, string[]>>(emptyVenueImagesByCategory() as any);
   const [isPhoneRequestOpen, setIsPhoneRequestOpen] = useState(false); // 전화 상담 요청 모달 오픈 여부
   const [phoneRequest, setPhoneRequest] = useState({ name: "", phone: "", time: "" }); // 신청자 이름, 연락처, 희망 연락 시간
+  const [isPhoneRequestSending, setIsPhoneRequestSending] = useState(false); // 전화 요청 보내는 중 (연타 방지)
 
   const [isPcDeviceModalOpen, setIsPcDeviceModalOpen] = useState(false);
   const ADMIN_PHONE_NUMBER = "0502-1937-0615"; // 실제 전화를 받으실 관리자 번호로 변경하세요.
@@ -781,31 +782,45 @@ export function RegisterVenue() {
                   <motion.div
                     initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%" }}
                     transition={{ type: "spring", damping: 25, stiffness: 200 }}
-                    className="relative w-full max-w-lg bg-white rounded-t-[32px] sm:rounded-[32px] p-8 shadow-2xl overflow-hidden"
+                    className="relative w-full max-w-md bg-white rounded-t-[28px] sm:rounded-[28px] px-5 pt-3 pb-6 sm:p-7 shadow-2xl overflow-hidden"
                   >
-                    <div className="w-12 h-1.5 bg-[#e5e8eb] rounded-full mx-auto mb-8 sm:hidden" />
-                    <h2 className="text-2xl font-bold text-[#191f28] mb-2">등록 대행을 신청할까요?</h2>
-                    <p className="text-[#6b7684] mb-8 font-medium">성함과 연락처를 남겨주시면 <br />스테이온 매니저가 연락드려 상담을 통해 직접 등록 해드립니다.</p>
+                    <div className="w-10 h-1 bg-[#e5e8eb] rounded-full mx-auto mb-5 sm:hidden" />
+                    <button
+                      type="button"
+                      onClick={() => setIsPhoneRequestOpen(false)}
+                      aria-label="닫기"
+                      className="absolute top-4 right-4 sm:top-5 sm:right-5 w-9 h-9 rounded-full flex items-center justify-center text-[#8b95a1] hover:bg-[#f2f4f6]"
+                    >
+                      <X className="w-5 h-5" />
+                    </button>
+                    <div className="w-11 h-11 rounded-2xl bg-[#e8f3ff] flex items-center justify-center mb-4">
+                      <Phone className="w-5 h-5 text-[#3182f6]" />
+                    </div>
+                    <h2 className="text-[22px] font-bold text-[#191f28] tracking-tight leading-snug">등록 대행을 신청할까요?</h2>
+                    <p className="mt-2 text-[15px] text-[#4e5968] leading-relaxed break-keep">
+                      번호를 남겨주시면 스테이온 매니저가 전화로 상담하고 장소를 대신 등록해 드려요.
+                    </p>
 
-                    <div className="space-y-6">
-                      <div className="space-y-2">
-                        <label className="text-[13px] font-bold text-[#6b7684] ml-1">연락받으실 분 성함</label>
+                    <div className="mt-6 space-y-4">
+                      <div>
+                        <label className="block mb-1.5 text-[14px] font-bold text-[#333d4b]">성함 <span className="text-[#f04452]">*</span></label>
                         <input
                           type="text"
-                          placeholder="성함을 입력해주세요"
+                          placeholder="홍길동"
                           value={phoneRequest.name}
-                          className="w-full p-4 bg-[#f9fafb] rounded-xl border-none focus:ring-2 focus:ring-[#3182f6] outline-none font-bold"
+                          className="w-full h-[52px] px-4 bg-[#f2f4f6] rounded-xl text-[16px] font-semibold text-[#191f28] placeholder:text-[#b0b8c1] placeholder:font-medium outline-none focus:bg-white focus:ring-2 focus:ring-[#3182f6]"
                           onChange={(e) => setPhoneRequest(prev => ({ ...prev, name: e.target.value }))}
                         />
                       </div>
-                      <div className="space-y-2">
-                        <label className="text-[13px] font-bold text-[#6b7684] ml-1">연락처</label>
+                      <div>
+                        <label className="block mb-1.5 text-[14px] font-bold text-[#333d4b]">연락처 <span className="text-[#f04452]">*</span></label>
                         <input
                           type="tel"
+                          inputMode="numeric"
                           placeholder="010-0000-0000"
                           // value를 지정해서 상태와 동기화시킵니다.
                           value={phoneRequest.phone}
-                          className="w-full p-4 bg-[#f9fafb] rounded-xl border-none focus:ring-2 focus:ring-[#3182f6] outline-none font-bold"
+                          className="w-full h-[52px] px-4 bg-[#f2f4f6] rounded-xl text-[16px] font-semibold text-[#191f28] placeholder:text-[#b0b8c1] placeholder:font-medium outline-none focus:bg-white focus:ring-2 focus:ring-[#3182f6]"
                           onChange={(e) => {
                             // 기존에 만들어둔 formatPhoneNumber 함수를 사용해 값을 변환합니다.
                             const formatted = formatPhoneNumber(e.target.value);
@@ -813,20 +828,22 @@ export function RegisterVenue() {
                           }}
                         />
                       </div>
-                      <div className="space-y-2">
-                        <label className="text-[13px] font-bold text-[#6b7684] ml-1">연락 가능 시간 (2개 정도)</label>
+                      <div>
+                        <label className="block mb-1.5 text-[14px] font-bold text-[#333d4b]">통화 편한 시간 <span className="text-[13px] font-medium text-[#8b95a1]">(선택)</span></label>
                         <input
                           type="text"
                           placeholder="예: 평일 오후 2시 이후, 토요일 오전"
                           value={phoneRequest.time}
-                          className="w-full p-4 bg-[#f9fafb] rounded-xl border-none focus:ring-2 focus:ring-[#3182f6] outline-none font-bold"
+                          className="w-full h-[52px] px-4 bg-[#f2f4f6] rounded-xl text-[16px] font-semibold text-[#191f28] placeholder:text-[#b0b8c1] placeholder:font-medium outline-none focus:bg-white focus:ring-2 focus:ring-[#3182f6]"
                           onChange={(e) => setPhoneRequest(prev => ({ ...prev, time: e.target.value }))}
                         />
                       </div>
 
                       <button
-                        disabled={!phoneRequest.name || !phoneRequest.phone}
+                        disabled={!phoneRequest.name || !phoneRequest.phone || isPhoneRequestSending}
                         onClick={async () => {
+                          if (isPhoneRequestSending) return; // 연타 방지
+                          setIsPhoneRequestSending(true);
                           try {
                             // 1. Firebase Functions 인스턴스 생성 및 호출 함수 연결
                             // const functionsInstance = getFunctions();
@@ -834,7 +851,7 @@ export function RegisterVenue() {
                             const triggerAdminNotification = httpsCallable(functions, "triggerAdminNotification");
 
                             // 2. Cloud Functions로 알림 데이터 전송
-                            await triggerAdminNotification({
+                            const res = await triggerAdminNotification({
                               type: 'RESERVE',
                               payload: {
                                 userName: phoneRequest.name,
@@ -842,6 +859,8 @@ export function RegisterVenue() {
                                 dateTime: phoneRequest.time || "시간 미정"
                               }
                             });
+                            // 서버가 메일을 못 보내면 success:false로 돌려준다 (예외 아님)
+                            if ((res.data as { success?: boolean })?.success === false) throw new Error("notify failed");
 
                             // 3. 완료 처리
                             await showAlert("요청이 접수되었습니다. 곧 연락드릴게요!");
@@ -850,11 +869,18 @@ export function RegisterVenue() {
                           } catch (error) {
                             console.error("Error sending notification:", error);
                             await showAlert("요청 접수 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.");
+                          } finally {
+                            setIsPhoneRequestSending(false);
                           }
                         }}
-                        className="flex-[2] py-4 bg-[#3182f6] text-white rounded-2xl font-bold disabled:bg-[#e5e8eb]"
+                        className="!mt-6 w-full h-14 flex items-center justify-center gap-2 bg-[#3182f6] hover:bg-[#1b64da] text-white text-[16px] rounded-2xl font-bold transition-colors disabled:bg-[#e5e8eb] disabled:text-[#8b95a1] disabled:cursor-not-allowed"
                       >
-                        전화 요청하기
+                        {isPhoneRequestSending ? (
+                          <>
+                            <span className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
+                            보내는 중이에요. 잠시만 기다려주세요
+                          </>
+                        ) : "전화 요청하기"}
                       </button>
                     </div>
                   </motion.div>

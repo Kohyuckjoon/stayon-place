@@ -7,6 +7,7 @@ import { Plus, AtSign } from "lucide-react";
 import { httpsCallable } from "firebase/functions";
 import { Header } from "./Header";
 import { Footer } from "./Footer";
+import { UserPopup } from "./UserPopup";
 import { BoardSwitcher } from "./BoardSwitcher";
 import { getPageTitle } from "../lib/pageTitles";
 import { functions } from "../lib/firebase";
@@ -163,6 +164,8 @@ export function Layout() {
         </a>
       </main>
       <Footer />
+      {/* 관리자가 이 회원에게만 보낸 팝업 (로그인한 본인에게만 보임) */}
+      <UserPopup />
     </div>
   );
 }

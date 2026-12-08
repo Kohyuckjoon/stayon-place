@@ -12,6 +12,8 @@ interface StaticPage {
   description: string;
   heading: string;
   paragraphs?: string[];
+  // 카카오톡 등 공유 미리보기 이미지 (없으면 사이트 기본 이미지)
+  image?: string;
 }
 
 const SUFFIX = " | 스테이온(STAYON PLACE)";
@@ -96,6 +98,15 @@ const PAGES: Record<string, StaticPage> = {
     description: "스테이온(STAYON) 개인정보처리방침입니다.",
     heading: "개인정보처리방침",
   },
+  // 장소 담당자(목사님)에게 카톡으로 보내는 장소 관리자 화면
+  "/venue-admin": {
+    title: "STAYON 장소 관리자 | 우리 장소 예약 달력",
+    description:
+      "스테이온에 등록된 우리 장소의 확정 예약 달력과 정산 금액을 확인하고, " +
+      "날짜 막기를 신청하세요.",
+    heading: "STAYON 장소 관리자",
+    image: "https://place.stayon-platform.com/venues-admin.png",
+  },
 };
 
 const VEHICLES_TITLE = "수련회 차량·버스 대여 업체 찾기" + SUFFIX;
@@ -168,6 +179,7 @@ export const staticPagesPreview = onRequest(
           bodyHtml: buildListPageHtml(
             page.heading, page.description, [], page.paragraphs
           ),
+          ...(page.image ? {image: page.image} : {}),
         };
       }
     }

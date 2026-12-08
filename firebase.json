@@ -254,6 +254,13 @@
         }
       },
       {
+        "source": "/venue-admin",
+        "function": {
+          "functionId": "staticPagesPreview",
+          "region": "asia-northeast3"
+        }
+      },
+      {
         "source": "/vehicles",
         "function": {
           "functionId": "staticPagesPreview",

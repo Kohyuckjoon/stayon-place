@@ -301,8 +301,9 @@ export function VenueAdmin() {
           onChange={(e) => setPassword(e.target.value)}
           placeholder={hasPassword ? "비밀번호 입력" : "6자 이상"}
           autoComplete={hasPassword ? "current-password" : "new-password"}
-          className="w-full h-12 px-4 bg-[#F2F4F6] rounded-xl text-[15px] font-medium text-[#191F28] outline-none border border-transparent focus:border-[#3182F6] focus:bg-white transition-colors"
+          className="w-full h-12 px-4 bg-[#F2F4F6] rounded-xl text-[16px] font-medium text-[#191F28] outline-none border border-transparent focus:border-[#3182F6] focus:bg-white transition-colors"
         />
+        {/* 입력칸 글씨는 16px 이상: 15px 이하면 아이폰 Safari가 입력할 때 화면을 확대하고 그대로 남는다 */}
         {!hasPassword && (
           <>
             <label className="block text-[14px] font-bold text-[#4E5968] mb-2 mt-4">비밀번호 확인</label>
@@ -312,7 +313,7 @@ export function VenueAdmin() {
               onChange={(e) => setPasswordConfirm(e.target.value)}
               placeholder="한 번 더 입력"
               autoComplete="new-password"
-              className="w-full h-12 px-4 bg-[#F2F4F6] rounded-xl text-[15px] font-medium text-[#191F28] outline-none border border-transparent focus:border-[#3182F6] focus:bg-white transition-colors"
+              className="w-full h-12 px-4 bg-[#F2F4F6] rounded-xl text-[16px] font-medium text-[#191F28] outline-none border border-transparent focus:border-[#3182F6] focus:bg-white transition-colors"
             />
           </>
         )}
@@ -378,8 +379,8 @@ export function VenueAdmin() {
               확정된 예약 {bookings.length}건 · 다가오는 예약 {upcoming.length}건
             </p>
           </div>
-          <div className="flex items-center gap-2">
-            <button type="button" onClick={() => setIsBlockOpen(true)} disabled={!venue} className="h-11 px-4 bg-white hover:bg-[#F9FAFB] text-[#191F28] border border-[#E5E8EB] rounded-xl font-bold text-[15px] flex items-center gap-1.5 transition-colors">
+          <div className="grid grid-cols-[1fr_auto] md:flex items-center gap-2">
+            <button type="button" onClick={() => setIsBlockOpen(true)} disabled={!venue} className="h-11 px-4 justify-center bg-white hover:bg-[#F9FAFB] text-[#191F28] border border-[#E5E8EB] rounded-xl font-bold text-[15px] flex items-center gap-1.5 transition-colors">
               <CalendarX2 className="w-[18px] h-[18px] text-[#F04452]" /> 날짜 막기 신청
             </button>
             <button type="button" onClick={() => { setToken(""); setVenue(null); setBookings([]); }} className="h-11 px-4 bg-white hover:bg-[#F9FAFB] text-[#6B7684] border border-[#E5E8EB] rounded-xl font-bold text-[15px] flex items-center gap-1.5 transition-colors">
@@ -391,7 +392,31 @@ export function VenueAdmin() {
         {dataError && <div className="mb-4 px-4 py-3 bg-[#FFF0F0] rounded-xl text-[14px] font-bold text-[#F04452]">{dataError}</div>}
 
         {/* 금액 합계 (다가오는 예약 기준) */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
+        {/* 모바일: 카드 3개 대신 한 장에 줄로 정리 (항목명 왼쪽, 금액 오른쪽) */}
+        <div className="sm:hidden bg-white rounded-[20px] px-5 py-1 mb-4">
+          <div className="flex items-center justify-between gap-3 py-3.5 border-b border-[#F2F4F6]">
+            <div className="min-w-0">
+              <p className="text-[15px] font-bold text-[#333D4B]">현장에서 받으실 잔금</p>
+              <p className="text-[13px] font-medium text-[#8B95A1]">다가오는 예약 {upcoming.length}건</p>
+            </div>
+            <p className="text-[18px] font-bold text-[#191F28] shrink-0">{won(sum(upcoming, "balancePrice"))}</p>
+          </div>
+          <div className="flex items-center justify-between gap-3 py-3.5 border-b border-[#F2F4F6]">
+            <div className="min-w-0">
+              <p className="text-[15px] font-bold text-[#333D4B]">예약금 (결제 완료)</p>
+              <p className="text-[13px] font-medium text-[#8B95A1]">교회가 스테이온에 결제</p>
+            </div>
+            <p className="text-[18px] font-bold text-[#3182F6] shrink-0">{won(sum(upcoming, "depositPrice"))}</p>
+          </div>
+          <div className="flex items-center justify-between gap-3 py-3.5">
+            <div className="min-w-0">
+              <p className="text-[15px] font-bold text-[#191F28]">총 금액</p>
+              <p className="text-[13px] font-medium text-[#8B95A1]">예약금 + 잔금</p>
+            </div>
+            <p className="text-[20px] font-bold text-[#191F28] shrink-0">{won(sum(upcoming, "totalPrice"))}</p>
+          </div>
+        </div>
+        <div className="hidden sm:grid grid-cols-3 gap-3 mb-5">
           <div className="bg-white rounded-[20px] px-5 py-4">
             <p className="text-[14px] font-medium text-[#6B7684]">현장에서 직접 받으실 잔금</p>
             <p className="text-[24px] font-bold text-[#191F28] mt-0.5">{won(sum(upcoming, "balancePrice"))}</p>

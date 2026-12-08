@@ -4,10 +4,10 @@ import {
   Users, UserX, UserCheck, Search, Clock, CheckCircle, XCircle,
   Calendar, ClipboardCheck, CalendarCheck, MapPinned, CreditCard,
   ShieldOff, ShieldCheck, Trash2, AlertTriangle, Mail, BarChart3, Megaphone, Ban, Volume2,
-  LayoutDashboard, ClipboardList, MessageSquareText,
+  LayoutDashboard, ClipboardList, MessageSquareText, Bell,
 } from "lucide-react";
 import { db, functions } from "../lib/firebase";
-import { collection, onSnapshot } from "firebase/firestore";
+import { collection, onSnapshot, addDoc, deleteDoc, doc, serverTimestamp } from "firebase/firestore";
 // NOTE: 회원 목록 자체는 더 이상 Firestore users 컬렉션을 거치지 않는다.
 // (아래 adminListUsers 참고) collection/onSnapshot은 사이드바 배지용 venues/bookings 구독에만 쓰인다.
 import { httpsCallable } from "firebase/functions";
@@ -73,6 +73,66 @@ export function AdminUsers() {
   const [processingUid, setProcessingUid] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<any | null>(null);
   const [deleteConfirmText, setDeleteConfirmText] = useState("");
+
+  // 회원 한 명에게만 보내는 팝업 (users/{uid}/popups). 회원이 로그인하면 components/UserPopup.tsx가 띄운다.
+  const [popupTarget, setPopupTarget] = useState<any | null>(null);
+  const [popupTitle, setPopupTitle] = useState("");
+  const [popupMessage, setPopupMessage] = useState("");
+  const [popupAskPhone, setPopupAskPhone] = useState(true);
+  const [popupSending, setPopupSending] = useState(false);
+  const [popupHistory, setPopupHistory] = useState<any[]>([]);
+
+  useEffect(() => {
+    if (!popupTarget) { setPopupHistory([]); return; }
+    const unsub = onSnapshot(collection(db, "users", popupTarget.uid, "popups"), (snap) => {
+      const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      list.sort((a: any, b: any) => (b.createdAt?.toMillis?.() ?? 0) - (a.createdAt?.toMillis?.() ?? 0));
+      setPopupHistory(list);
+    });
+    return () => unsub();
+  }, [popupTarget]);
+
+  const openPopupModal = (u: any) => {
+    setPopupTarget(u);
+    setPopupTitle("연락처를 다시 남겨주시겠어요?");
+    setPopupMessage("남겨주신 전화 상담 요청이 오류로 저희에게 제대로 전달되지 않았어요.\n불편을 드려 죄송합니다. 연락처를 남겨주시면 바로 연락드릴게요.");
+    setPopupAskPhone(true);
+  };
+
+  const handleSendPopup = async () => {
+    if (!popupTarget || popupSending || !popupTitle.trim() || !popupMessage.trim()) return;
+    setPopupSending(true);
+    try {
+      await addDoc(collection(db, "users", popupTarget.uid, "popups"), {
+        title: popupTitle.trim(),
+        message: popupMessage.trim(),
+        askPhone: popupAskPhone,
+        status: "pending",
+        createdAt: serverTimestamp(),
+        createdBy: adminEmail,
+      });
+      setPopupTitle("");
+      setPopupMessage("");
+    } catch (error) {
+      console.error("팝업 보내기 실패:", error);
+      alert("팝업을 보내지 못했습니다.");
+    } finally {
+      setPopupSending(false);
+    }
+  };
+
+  const handleCancelPopup = async (popupId: string) => {
+    if (!popupTarget || !window.confirm("아직 회원이 보지 않은 이 팝업을 취소할까요?")) return;
+    try {
+      await deleteDoc(doc(db, "users", popupTarget.uid, "popups", popupId));
+    } catch (error) {
+      console.error("팝업 취소 실패:", error);
+      alert("취소하지 못했습니다.");
+    }
+  };
+
+  const formatPopupTime = (ts: any) =>
+    ts?.toDate ? ts.toDate().toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
 
   // 사이드바 배지용: 장소/예약 현황도 함께 구독 (다른 관리자 페이지와 동일한 패턴)
   const [venues, setVenues] = useState<any[]>([]);
@@ -366,6 +426,14 @@ export function AdminUsers() {
 
                     <div className="flex items-center gap-1.5 shrink-0">
                       <button
+                        onClick={() => openPopupModal(u)}
+                        title="이 회원에게만 팝업 보내기"
+                        className="h-8 px-2.5 flex items-center gap-1 bg-[#E8F3FF] text-[#3182F6] rounded-lg hover:bg-[#D6E9FF] transition-all text-[12px] font-bold"
+                      >
+                        <Bell className="w-3.5 h-3.5" />
+                        <span className="hidden sm:inline">팝업</span>
+                      </button>
+                      <button
                         onClick={() => handleToggleSuspend(u)}
                         disabled={isProcessing}
                         title={isSuspended ? "차단 해제" : "차단하기"}
@@ -392,6 +460,91 @@ export function AdminUsers() {
           )}
         </main>
       </div>
+
+      {/* 팝업 보내기 모달: 이 회원이 다음에 로그인하면 어느 페이지에서든 팝업이 뜬다 */}
+      {popupTarget && (
+        <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm" onClick={() => setPopupTarget(null)}>
+          <div className="bg-white w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-[28px] p-6 md:p-7 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-start justify-between gap-3 mb-1">
+              <h3 className="text-[19px] font-black text-[#191F28]">팝업 보내기</h3>
+              <button onClick={() => setPopupTarget(null)} className="w-8 h-8 -mr-1 -mt-1 rounded-full flex items-center justify-center text-[#8B95A1] hover:bg-[#F2F4F6]" aria-label="닫기">
+                <XCircle className="w-5 h-5" />
+              </button>
+            </div>
+            <p className="text-[14px] font-bold text-[#4E5968] mb-5">
+              <span className="text-[#191F28]">{getUserDisplayName(popupTarget)}</span> ({popupTarget.email}) 님이 로그인하면 이 회원에게만 보여요.
+            </p>
+
+            <label className="block mb-1.5 text-[13px] font-bold text-[#4E5968]">제목</label>
+            <input
+              type="text"
+              value={popupTitle}
+              onChange={(e) => setPopupTitle(e.target.value)}
+              className="w-full h-12 bg-[#F2F4F6] rounded-xl px-4 text-[15px] font-bold outline-none focus:bg-white focus:ring-2 focus:ring-[#3182F6] mb-4"
+            />
+            <label className="block mb-1.5 text-[13px] font-bold text-[#4E5968]">내용</label>
+            <textarea
+              value={popupMessage}
+              onChange={(e) => setPopupMessage(e.target.value)}
+              rows={4}
+              className="w-full bg-[#F2F4F6] rounded-xl px-4 py-3 text-[15px] font-medium leading-relaxed outline-none focus:bg-white focus:ring-2 focus:ring-[#3182F6] resize-none mb-3"
+            />
+            <button
+              type="button"
+              onClick={() => setPopupAskPhone((v) => !v)}
+              className="flex items-center gap-2 mb-5 text-[14px] font-bold text-[#333D4B]"
+            >
+              <span className={`w-5 h-5 rounded-md flex items-center justify-center ${popupAskPhone ? "bg-[#3182F6]" : "bg-[#E5E8EB]"}`}>
+                {popupAskPhone && <CheckCircle className="w-3.5 h-3.5 text-white" />}
+              </span>
+              팝업에 연락처 입력칸 넣기
+            </button>
+            <button
+              onClick={handleSendPopup}
+              disabled={popupSending || !popupTitle.trim() || !popupMessage.trim()}
+              className="w-full h-12 bg-[#3182F6] hover:bg-[#1B64DA] text-white rounded-xl font-bold text-[15px] transition-all disabled:bg-[#E5E8EB] disabled:text-[#8B95A1] disabled:cursor-not-allowed"
+            >
+              {popupSending ? "보내는 중..." : "팝업 보내기"}
+            </button>
+
+            <div className="mt-6 pt-5 border-t border-[#F2F4F6]">
+              <p className="text-[13px] font-bold text-[#8B95A1] mb-2">이 회원에게 보낸 팝업</p>
+              {popupHistory.length === 0 ? (
+                <p className="text-[14px] font-medium text-[#B0B8C1]">아직 보낸 팝업이 없어요.</p>
+              ) : (
+                <div className="divide-y divide-[#F2F4F6]">
+                  {popupHistory.map((p) => (
+                    <div key={p.id} className="py-3 flex items-start gap-3">
+                      <div className="flex-1 min-w-0">
+                        <p className="text-[14px] font-bold text-[#191F28] truncate">{p.title}</p>
+                        <p className="text-[12px] font-medium text-[#8B95A1] mt-0.5">
+                          보냄 {formatPopupTime(p.createdAt)}
+                          {p.seenAt && ` · 봄 ${formatPopupTime(p.seenAt)}`}
+                          {p.status === "dismissed" && p.closedAt && ` · 닫음 ${formatPopupTime(p.closedAt)}`}
+                          {p.status === "answered" && p.answeredAt && ` · 답함 ${formatPopupTime(p.answeredAt)}`}
+                        </p>
+                        {p.status === "answered" && (
+                          <p className="mt-1 text-[15px] font-black text-[#3182F6]">📞 {p.phone}</p>
+                        )}
+                      </div>
+                      {p.status === "pending" ? (
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <span className="px-2 py-0.5 rounded-md bg-[#FFF4E5] text-[#FF9500] text-[12px] font-bold">{p.seenAt ? "보는 중" : "아직 안 봄"}</span>
+                          <button onClick={() => handleCancelPopup(p.id)} className="text-[12px] font-bold text-[#8B95A1] hover:text-[#F04452]">취소</button>
+                        </div>
+                      ) : (
+                        <span className={`shrink-0 px-2 py-0.5 rounded-md text-[12px] font-bold ${p.status === "answered" ? "bg-[#E8F3FF] text-[#3182F6]" : "bg-[#F2F4F6] text-[#6B7684]"}`}>
+                          {p.status === "answered" ? "연락처 받음" : "닫음"}
+                        </span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* 삭제 확인 모달: 이메일을 직접 입력해야만 삭제 가능 (돌이킬 수 없는 작업이라 강한 확인 절차) */}
       {deleteTarget && (

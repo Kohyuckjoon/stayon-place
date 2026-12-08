@@ -296,7 +296,7 @@ export function VenueBlockRequestModal({ venue, onUnblock, onClose }: VenueBlock
                 value={churchName}
                 onChange={(e) => { setChurchName(e.target.value); setSubmitSuccess(false); }}
                 placeholder="예: 사랑교회"
-                className="w-full px-4 py-2.5 bg-[#F9FAFB] rounded-xl text-[14px] font-bold outline-none border border-transparent focus:border-[#3182F6] focus:bg-white transition-all"
+                className="w-full px-4 py-2.5 bg-[#F9FAFB] rounded-xl text-[16px] md:text-[14px] font-bold outline-none border border-transparent focus:border-[#3182F6] focus:bg-white transition-all"
               />
             </div>
             <div>
@@ -305,7 +305,7 @@ export function VenueBlockRequestModal({ venue, onUnblock, onClose }: VenueBlock
                 value={reason}
                 onChange={(e) => { setReason(e.target.value); setSubmitSuccess(false); }}
                 placeholder="차단 사유를 입력해주세요"
-                className="w-full min-h-[80px] px-4 py-3 bg-[#F9FAFB] rounded-xl text-[13px] font-medium outline-none border border-transparent focus:border-[#3182F6] focus:bg-white transition-all resize-none"
+                className="w-full min-h-[80px] px-4 py-3 bg-[#F9FAFB] rounded-xl text-[16px] md:text-[13px] font-medium outline-none border border-transparent focus:border-[#3182F6] focus:bg-white transition-all resize-none"
               />
             </div>
           </div>

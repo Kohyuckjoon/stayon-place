@@ -127,7 +127,8 @@ export const sendMailNotification = async (
     | "VENUE_BLOCK_REQUEST" | "VENUE_BLOCK_APPROVED"
     | "VENUE_BLOCK_AUTO_APPROVED"
     | "SOUND_CONSTRUCTION"
-    | "VENUE_SUGGESTION",
+    | "VENUE_SUGGESTION"
+    | "POPUP_REPLY",
   data: any
 ) => {
   let title = "";
@@ -325,7 +326,38 @@ export const sendMailNotification = async (
     ];
     break;
 
+  case "POPUP_REPLY": {
+    // 관리자가 회원 한 명에게 보낸 팝업(/admin/users "팝업 보내기")에
+    // 회원이 연락처를 남겼을 때. 회원이 직접 입력한 값이라 HTML 이스케이프.
+    const ent: Record<string, string> = {
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;",
+    };
+    const esc = (v: unknown) =>
+      String(v ?? "").replace(/[&<>"']/g, (c) => ent[c]);
+    title = "📨 회원이 팝업에 연락처를 남겼습니다";
+    color = "#3182f6";
+    fields = [
+      {title: "회원", value: esc(data.userName) || "이름 없음"},
+      {title: "이메일", value: esc(data.userEmail) || "-"},
+      {title: "연락처", value: esc(data.phone) || "미입력"},
+      {title: "보낸 팝업 제목", value: esc(data.popupTitle) || "-"},
+    ];
+    break;
+  }
+
   case "RESERVE": {
+    // 장소 등록 페이지(/register, /mission-register)의 "전화 요청 번호 남기기"도
+    // 이 종류로 온다. 그 창은 장소명이 없고 전화번호를 userPhone으로 보낸다.
+    if (!data.venueName) {
+      title = "📞 장소 등록 전화 상담 요청";
+      color = "#3182f6";
+      fields = [
+        {title: "이름", value: data.userName || "미입력"},
+        {title: "연락처", value: data.userPhone || data.phone || "미입력"},
+        {title: "희망 연락 시간", value: data.dateTime || "시간 미정"},
+      ];
+      break;
+    }
     const isInsp = data.dateTime?.includes("사전답사");
     const deptEntities: Record<string, string> = {
       "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;",
