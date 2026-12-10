@@ -30,6 +30,83 @@ const DEPARTMENT_OPTIONS = ["영유아부", "유치부", "유초등부", "중고
 // 담당자 직분 - 누가 연락 담당인지(목사님/전도사님/청년 등) 알 수 있게.
 const CONTACT_ROLE_OPTIONS = ["담임목사", "부목사", "전도사", "간사", "교사", "장로 · 권사 · 집사", "청년"];
 
+// --- [당일 수련회] 사용 시간 선택 ---
+// 아침 6시 ~ 밤 12시, 30분 단위. 저장값은 "HH:MM"(밤 12시는 "24:00") → 문자열 비교로 앞뒤 판단 가능.
+const DAY_TIME_OPTIONS = Array.from({ length: 37 }, (_, i) => {
+  const total = 6 * 60 + i * 30;
+  return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+});
+
+// "14:30" → "오후 2:30", "24:00" → "밤 12:00"
+function timeLabel(t: string) {
+  if (!t) return "";
+  const [h, m] = t.split(":").map(Number);
+  if (h >= 24) return "밤 12:00";
+  const ampm = h < 12 ? "오전" : "오후";
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return `${ampm} ${h12}:${String(m).padStart(2, "0")}`;
+}
+
+// 브라우저 기본 select 대신 사이트 스타일(교단 선택과 같은 모양) 드롭다운. 목록은 아래로 펼쳐진다.
+function DayTimeDropdown({ label, value, onChange, placeholder, error, minExclusive }: {
+  label: string; value: string; onChange: (t: string) => void; placeholder: string; error?: boolean; minExclusive?: string;
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+  const listRef = useRef<HTMLDivElement>(null);
+  const options = DAY_TIME_OPTIONS.filter((t) => (minExclusive ? t > minExclusive : t < "24:00"));
+
+  // 펼칠 때 고른 시간(없으면 오전 9시 근처)이 목록 가운데 오도록
+  useEffect(() => {
+    if (!isOpen || !listRef.current) return;
+    const target = listRef.current.querySelector<HTMLElement>(`[data-time="${value || "09:00"}"]`);
+    if (target) listRef.current.scrollTop = target.offsetTop - listRef.current.clientHeight / 2 + target.clientHeight / 2;
+  }, [isOpen, value]);
+
+  return (
+    <div className="space-y-2.5">
+      <label className={`text-[13px] font-black ml-1 ${error ? "text-[#F04452]" : "text-[#6B7684]"}`}>{label}</label>
+      <div className="relative">
+        <button
+          type="button"
+          onClick={() => setIsOpen(!isOpen)}
+          className={`w-full h-[64px] px-5 flex items-center justify-between rounded-[20px] border-2 transition-all font-black text-[17px] outline-none text-left
+            ${isOpen ? "border-[#3182F6] bg-white" : error ? "border-[#F04452] bg-[#FFF8F8]" : "border-transparent bg-[#F9FAFB] hover:bg-[#F2F4F6]"}`}
+        >
+          <span className={value ? (error ? "text-[#F04452]" : "text-[#191F28]") : "text-[#B0B8C1]"}>{value ? timeLabel(value) : placeholder}</span>
+          <Clock className={`w-5 h-5 ${isOpen ? "text-[#3182F6]" : "text-[#B0B8C1]"}`} />
+        </button>
+        <AnimatePresence>
+          {isOpen && (
+            <>
+              <div className="fixed inset-0 z-40" onClick={() => setIsOpen(false)} />
+              <motion.div
+                initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8 }}
+                transition={{ duration: 0.15 }}
+                className="absolute z-50 w-full mt-2 p-2 bg-white rounded-[24px] border border-[#F2F4F6] shadow-[0_20px_60px_-15px_rgba(0,0,0,0.15)]"
+              >
+                <div ref={listRef} className="relative max-h-[288px] overflow-y-auto">
+                  {options.map((t) => (
+                    <button
+                      type="button"
+                      key={t}
+                      data-time={t}
+                      onClick={() => { onChange(t); setIsOpen(false); }}
+                      className={`w-full h-[48px] px-4 rounded-[16px] flex items-center justify-between text-left font-bold text-[16px] transition-colors ${value === t ? "bg-[#F2F8FF] text-[#3182F6]" : "text-[#333D4B] hover:bg-[#F2F4F6]"}`}
+                    >
+                      {timeLabel(t)}
+                      {value === t && <Check className="w-4 h-4 text-[#3182F6]" strokeWidth={3} />}
+                    </button>
+                  ))}
+                </div>
+              </motion.div>
+            </>
+          )}
+        </AnimatePresence>
+      </div>
+    </div>
+  );
+}
+
 // --- 커스텀 메테리얼 캘린더 컴포넌트 ---
 function MaterialCalendar({ value, onChange, label, error, disabledDates = [] }: { value: string, onChange: (date: string) => void, label: string, error?: boolean, disabledDates?: string[] }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -175,6 +252,15 @@ export function Booking() {
     inspectionDate: [] as string[],
   });
 
+  // [당일 수련회] 장소 상세에서 "당일 수련회"를 고르고 넘어온 경우(?kind=day) + 관리자가 그 장소에 당일 수련회를 켜 둔 경우에만.
+  // 그 외에는 기존 숙박 예약 화면 그대로.
+  const isDayTrip = !isInspection && searchParams.get("kind") === "day" && venue?.allowDayTrip === true;
+  const [dayStartTime, setDayStartTime] = useState("");
+  const [dayEndTime, setDayEndTime] = useState("");
+  const dayTimeError = isDayTrip && dayStartTime && dayEndTime && dayEndTime <= dayStartTime
+    ? "종료 시간은 시작 시간보다 늦어야 해요."
+    : "";
+
   // 참가 부서 표시값(연합이면 함께 오는 부서까지) - "참가부서와 동일해요" 체크 시 그대로 복사된다.
   const participatingDeptLabel = formData.department === UNION_DEPARTMENT && formData.departmentDetail
     ? `${formData.department} - ${formData.departmentDetail}`
@@ -293,6 +379,15 @@ export function Booking() {
       return;
     }
 
+    // [당일 수련회] 숙박 예약에서는 시작일과 종료일을 같은 날로 고를 수 없다.
+    // 단, "시간대별 운영 옵션(데이 패키지)"을 쓰는 장소는 원래 같은 날 신청을 받으므로 기존대로 둔다.
+    const hasTimeSlotOptions = (venue?.timeSlotOptions || []).some((opt: any) => opt.price && Number(opt.price) > 0);
+    if (!isInspection && !isDayTrip && !hasTimeSlotOptions && formData.startDate === formData.endDate) {
+      setDateError("종료일은 시작일 다음 날부터 고를 수 있어요.");
+      setIsOverlapping(false);
+      return;
+    }
+
     const overlap = existingBookings.some(b => {
       const bStart = new Date(b.startDate);
       const bEnd = new Date(b.endDate);
@@ -319,7 +414,7 @@ export function Booking() {
       setDateError("");
       setIsOverlapping(false);
     }
-  }, [formData.startDate, formData.endDate, existingBookings, venue]);
+  }, [formData.startDate, formData.endDate, existingBookings, venue, isDayTrip, isInspection]);
 
   const handleAddInspectionDate = (date: string) => {
     if (!date) return;
@@ -340,6 +435,10 @@ export function Booking() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (dateError || requiresStayonInquiry) return;
+    if (isDayTrip && (!formData.startDate || !dayStartTime || !dayEndTime || dayTimeError)) {
+      await showAlert("사용 날짜와 시작·종료 시간을 선택해주세요.");
+      return;
+    }
     if (!agreeToTerms || !agreeToRefund) {
       await showAlert("모든 약관에 동의해주세요.");
       return;
@@ -351,7 +450,9 @@ export function Booking() {
         venueId: id,
         venueName: venue.venueName,
         ...formData,
-        selectedTimeSlot: selectedOptionData,
+        selectedTimeSlot: isDayTrip ? null : selectedOptionData,
+        // [당일 수련회] 당일일 때만 추가로 저장 (시작일 = 종료일 = 사용 날짜). 숙박 예약은 기존 데이터 그대로.
+        ...(isDayTrip ? { bookingKind: "dayTrip", dayStartTime, dayEndTime } : {}),
         userId: user?.uid,
         type: isInspection ? "inspection" : "booking",
         status: "pending",
@@ -372,7 +473,9 @@ export function Booking() {
           userName: `${formData.churchName} (${formData.contactName})`,
           dateTime: isInspection
             ? `[사전답사] 희망일: ${formData.inspectionDate.join(", ")}`
-            : `[본예약] ${formData.startDate} ~ ${formData.endDate} (${nights}박)`,
+            : isDayTrip
+              ? `[당일 수련회] ${formData.startDate} ${timeLabel(dayStartTime)} ~ ${timeLabel(dayEndTime)}`
+              : `[본예약] ${formData.startDate} ~ ${formData.endDate} (${nights}박)`,
           phone: formData.phone,
           venueName: venue.venueName,
           department: formData.department === UNION_DEPARTMENT && formData.departmentDetail
@@ -477,6 +580,31 @@ export function Booking() {
 
   const calculateTotalPrice = () => {
     if (isInspection) return inspectionFee;
+
+    // [당일 수련회] "직접 입력"이면 관리자가 정한 당일 요금 그대로.
+    // "1박 요금과 같게"면 사용 날짜의 1박 요금 - 성수기 기간이면 그 시즌의 1박 요금, 아니면 기본 1박 요금.
+    // (성수기 설정은 읽기만 한다. 시간대 옵션은 적용하지 않는다.)
+    // 추가 인원 요금과 추가 옵션은 숙박 예약과 똑같이 더한다.
+    if (isDayTrip) {
+      let dayBase = Number(venue.price || 0);
+      if (venue.dayTripPriceType === "custom") {
+        dayBase = Number(venue.dayTripPrice || 0);
+      } else if (formData.startDate && venue.useSeasonalPrice && venue.seasonPrices?.length > 0) {
+        const dayMMDD = formData.startDate.substring(5); // "YYYY-MM-DD" → "MM-DD"
+        const daySeason = venue.seasonPrices.find((season: any) => {
+          if (!season.start || !season.end || season.price === "" || season.price == null) return false;
+          let s = season.start.replace(/\//g, '-').trim();
+          let e = season.end.replace(/\//g, '-').trim();
+          if (s.length === 10) s = s.substring(5);
+          if (e.length === 10) e = e.substring(5);
+          return s <= e ? (dayMMDD >= s && dayMMDD <= e) : (dayMMDD >= s || dayMMDD <= e);
+        });
+        if (daySeason) dayBase = Number(daySeason.price);
+      }
+      const dayExcess = Math.max(0, Number(formData.additionalAttendees) - Number(venue.baseCapacity || 0));
+      const dayExtras = selectedExtraOptions.reduce((sum, opt) => sum + Number(opt.price || 0), 0);
+      return dayBase + Number(venue.perPersonPrice || 0) * dayExcess + dayExtras;
+    }
 
     // let basePrice = venue.price || 0;
     let basePrice = Number(venue.price || 0);
@@ -691,7 +819,7 @@ export function Booking() {
         </section>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          {venue.timeSlotOptions && venue.timeSlotOptions.filter((opt: any) => opt.price && Number(opt.price) > 0).length > 0 && (
+          {!isDayTrip && venue.timeSlotOptions && venue.timeSlotOptions.filter((opt: any) => opt.price && Number(opt.price) > 0).length > 0 && (
             <div className="bg-white rounded-[32px] p-7 shadow-[0_2px_12px_rgba(0,0,0,0.02)] border border-[#F2F4F6]">
               <h3 className="text-[19px] font-black mb-7 flex items-center gap-2.5 text-[#191F28]">
                 <Clock className="w-5 h-5 text-[#3182F6]" /> 시간대별 운영 옵션
@@ -786,6 +914,46 @@ export function Booking() {
                   달력 팝업(mobile 기준 w-full)까지 같이 좁아져 숫자가 다닥다닥 붙어
                   제대로 선택하기 어려웠다. 모바일에서는 한 줄씩 쌓고, sm 이상에서만
                   기존처럼 두 칸으로 나란히 보여준다. */}
+              {isDayTrip ? (
+                // [당일 수련회] 시작일·종료일 대신 사용 날짜 하루 + 사용 예상 시간
+                <div className="space-y-5">
+                  <div className="bg-[#F2F8FF] rounded-[20px] px-5 py-4">
+                    <p className="text-[16px] font-black text-[#191F28] break-keep">당일 수련회(장소 사용)를 선택하셨네요!</p>
+                    <p className="text-[14px] font-bold text-[#4E5968] mt-1 break-keep">사용 날짜와 사용 예상 시간을 선택해주세요.</p>
+                  </div>
+                  <div className="relative">
+                    <MaterialCalendar
+                      label="사용 날짜"
+                      value={formData.startDate}
+                      error={!!dateError}
+                      onChange={(date) => setFormData({ ...formData, startDate: date, endDate: date })}
+                    />
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <DayTimeDropdown
+                      label="시작 시간"
+                      value={dayStartTime}
+                      placeholder="시작 시간 선택"
+                      error={!!dayTimeError}
+                      onChange={setDayStartTime}
+                    />
+                    <DayTimeDropdown
+                      label="종료 시간"
+                      value={dayEndTime}
+                      placeholder="종료 시간 선택"
+                      error={!!dayTimeError}
+                      minExclusive={dayStartTime || "06:00"}
+                      onChange={setDayEndTime}
+                    />
+                  </div>
+                  {dayTimeError && (
+                    <div className="flex items-center gap-2 px-5 py-4 bg-[#FFF0F0] rounded-2xl border border-[#F04452]/10">
+                      <AlertCircle className="w-5 h-5 text-[#F04452]" />
+                      <span className="text-[#F04452] text-[14px] font-black">{dayTimeError}</span>
+                    </div>
+                  )}
+                </div>
+              ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 relative">
                 <MaterialCalendar
                   label="행사 시작일"
@@ -800,6 +968,7 @@ export function Booking() {
                   onChange={(date) => setFormData({ ...formData, endDate: date })}
                 />
               </div>
+              )}
 
               {/* 중복/에러 메시지 (Toss Style) */}
               <AnimatePresence>
@@ -829,7 +998,7 @@ export function Booking() {
                     {/* 성수기 마크 뱃지 (기존 데이터 흐름을 깨지 않기 위해 조건부 렌더링 배치)
                     * 만약 백엔드에서 성수기 여부 변수(예: isPeakSeason)를 주면 매칭하고, 
                     * 현재는 가독성을 위해 항상 노출되거나 관련 상태에 따라 켜지도록 스타일링 셋업 완료 */}
-                    {isPeakSeasonApplied && (
+                    {isPeakSeasonApplied && !isDayTrip && (
                       <div className="flex items-center bg-[#E8F3FF] px-3 py-1.5 rounded-full transition-all animate-pulse">
                         <span className="text-[12px] font-black text-[#1B64DA] tracking-tight">
                           🔥 성수기 요금 적용 기간
@@ -839,7 +1008,7 @@ export function Booking() {
                   </div>
 
                   {/* 성수기 금액 변동에 피로감을 느끼지 않도록 돕는 친절한 토스풍 서브 안내 문구 */}
-                  {isPeakSeasonApplied && (
+                  {isPeakSeasonApplied && !isDayTrip && (
                     <div className="bg-[#F9FAFB] rounded-2xl p-4 text-[13px] font-bold text-[#6B7684] leading-relaxed">
                       💡 선택하신 일정(<span className="text-[#1B64DA] font-black">{nights}박</span>) 중 <span className="text-[#191F28] font-black">성수기 시즌</span>이 포함되어 있어 이용 요금이 조정되었습니다.
                     </div>
@@ -848,8 +1017,12 @@ export function Booking() {
                   {/* 금액 상세 항목 레이아웃 */}
                   <div className="space-y-3 pt-1">
                     <div className="flex justify-between text-[14px] font-bold">
-                      <span className="text-[#6B7684]">총 행사 기간</span>
-                      <span className="text-[#191F28] font-black">{nights}박 {nights + 1}일</span>
+                      <span className="text-[#6B7684]">{isDayTrip ? "사용 시간" : "총 행사 기간"}</span>
+                      <span className="text-[#191F28] font-black">
+                        {isDayTrip
+                          ? (dayStartTime && dayEndTime ? `당일 · ${timeLabel(dayStartTime)} ~ ${timeLabel(dayEndTime)}` : "당일 · 시간을 선택해주세요")
+                          : `${nights}박 ${nights + 1}일`}
+                      </span>
                     </div>
 
                     <div className="flex justify-between text-[14px] font-bold">
@@ -1400,7 +1573,7 @@ export function Booking() {
             <div className="bg-[#191F28] rounded-[28px] sm:rounded-[32px] p-5 sm:p-8 shadow-2xl transition-all duration-300">
               {/* 상단 라벨 */}
               <span className="text-[#8B95A1] font-bold text-[12px] sm:text-[13px] tracking-wide">
-                {isInspection ? "답사 장소 예약금" : `${nights}박 총 합계`} · {getDepositLabel()}
+                {isInspection ? "답사 장소 예약금" : isDayTrip ? "당일 수련회 총 합계" : `${nights}박 총 합계`} · {getDepositLabel()}
               </span>
 
               {/* 금액 블록 - 세로로 쌓아 모바일에서도 한눈에 들어오게 */}
@@ -1435,10 +1608,10 @@ export function Booking() {
                   isSubmitting ||
                   !!dateError ||
                   (!isInspection && (!formData.startDate || !formData.endDate)) ||
-                  (venue.timeSlotOptions && venue.timeSlotOptions.length > 0 && selectedOptionIndex === null)
+                  (!isDayTrip && venue.timeSlotOptions && venue.timeSlotOptions.length > 0 && selectedOptionIndex === null) || (isDayTrip && (!dayStartTime || !dayEndTime || !!dayTimeError))
                 }
                 className={`mt-5 w-full h-[58px] sm:h-[60px] rounded-[20px] font-black text-[16px] transition-all duration-200 flex items-center justify-center gap-2
-            ${(isSubmitting || !!dateError || (!isInspection && (!formData.startDate || !formData.endDate)) || (venue.timeSlotOptions && venue.timeSlotOptions.length > 0 && selectedOptionIndex === null))
+            ${(isSubmitting || !!dateError || (!isInspection && (!formData.startDate || !formData.endDate)) || (!isDayTrip && venue.timeSlotOptions && venue.timeSlotOptions.length > 0 && selectedOptionIndex === null) || (isDayTrip && (!dayStartTime || !dayEndTime || !!dayTimeError)))
                     ? "bg-[#333D4B] text-[#6B7684] cursor-not-allowed opacity-50"
                     : "bg-[#3182F6] text-white hover:bg-[#1b64da] active:scale-[0.97] shadow-[0_8px_24px_rgba(49,130,246,0.25)]"}`}
               >

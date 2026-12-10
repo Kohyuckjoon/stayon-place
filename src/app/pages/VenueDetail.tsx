@@ -10,7 +10,7 @@ import {
   Car, Wind, Volume2, Info, Check,
   Square, Layout as LayoutIcon, Calendar, Monitor,
   Home, Coffee, Utensils, Lock, ChefHat, ShoppingBag, Ban, AlertCircle, X,
-  ChevronRight, Maximize2, MessageSquare, Pencil, Trash2, Plus, Bath, Camera, BookOpen, ClipboardCheck, Mic2, ExternalLink
+  ChevronRight, ChevronDown, Maximize2, MessageSquare, Pencil, Trash2, Plus, Bath, Camera, BookOpen, ClipboardCheck, Mic2, ExternalLink
 } from "lucide-react";
 import { VENUE_IMAGE_CATEGORIES, toDisplayImagesByCategory } from "../lib/venueImageCategories";
 import { motion, AnimatePresence } from "framer-motion";
@@ -105,6 +105,23 @@ export function VenueDetail() {
   // 잠깐 띄운다. 실제 로딩 완료 시점을 정확히 추적하는 대신 짧은 고정 시간만
   // 보여주는 단순한 방식 - 그 이후로도 덜 불러와진 사진은 각자의 스켈레톤이 대신한다.
   const [showPhotosLoadingPopup, setShowPhotosLoadingPopup] = useState(false);
+
+  // [당일 수련회] 관리자가 이 장소에 당일 수련회를 켜 두었으면 예약 버튼을 눌렀을 때 숙박/당일을 먼저 고르게 한다.
+  // PC: 버튼 아래로 펼침 / 모바일: 화면 아래에서 올라오는 창. 꺼져 있는 장소는 기존처럼 바로 예약 화면으로.
+  const [isKindOpen, setIsKindOpen] = useState(false);
+  const [isKindSheetOpen, setIsKindSheetOpen] = useState(false);
+  const canDayTrip = venue?.allowDayTrip === true;
+  // 금액은 "직접 입력"일 때만 표시 ("1박 요금과 같게"는 날짜(성수기)에 따라 달라서 예약 화면에서 날짜를 고르면 계산됨)
+  const dayTripPrice = venue?.dayTripPriceType === "custom" ? Number(venue?.dayTripPrice || 0) : 0;
+  const goBooking = (kind: "stay" | "day") => {
+    setIsKindOpen(false);
+    setIsKindSheetOpen(false);
+    navigate(kind === "day" ? `/booking/${id}?kind=day` : `/booking/${id}`);
+  };
+  const bookingKindOptions = [
+    { kind: "stay" as const, title: "숙박 수련회", desc: "1박 이상 머무는 수련회예요" },
+    { kind: "day" as const, title: "당일 수련회 (장소 사용)", desc: dayTripPrice > 0 ? `숙박 없이 하루만 사용해요 · ${dayTripPrice.toLocaleString()}원` : "숙박 없이 하루만 사용해요" },
+  ];
 
   const goToTab = (tab: "info" | "photos" | "reviews") => {
     setActiveInfoTab(tab);
@@ -708,11 +725,38 @@ export function VenueDetail() {
               </p>
               <button
                 type="button"
-                onClick={user ? () => navigate(`/booking/${id}`) : loginWithGoogle}
-                className="w-full h-12 mt-3 bg-white hover:bg-[#F9FAFB] text-[#3182f6] border border-[#D6E8FF] rounded-xl font-bold text-[15px] flex items-center justify-center gap-1.5 transition-colors"
+                onClick={!user ? loginWithGoogle : canDayTrip ? () => setIsKindOpen((v) => !v) : () => navigate(`/booking/${id}`)}
+                aria-expanded={canDayTrip ? isKindOpen : undefined}
+                className={`w-full h-12 mt-3 rounded-xl font-bold text-[15px] flex items-center justify-center gap-1.5 border transition-colors active:scale-[0.98]
+                  ${isKindOpen ? "bg-[#3182f6] text-white border-[#3182f6]" : "bg-white text-[#3182f6] border-[#D6E8FF] hover:bg-[#3182f6] hover:text-white hover:border-[#3182f6]"}`}
               >
                 {user ? "온라인으로 예약 신청하기" : <><Lock className="w-4 h-4" /> 로그인 후 온라인 예약 신청</>}
+                {user && canDayTrip && <ChevronDown className={`w-4 h-4 transition-transform ${isKindOpen ? "rotate-180" : ""}`} />}
               </button>
+              {/* [당일 수련회] 숙박 / 당일 선택 - 버튼 아래로 펼쳐짐 */}
+              <AnimatePresence initial={false}>
+                {user && canDayTrip && isKindOpen && (
+                  <motion.div
+                    initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }}
+                    transition={{ duration: 0.2 }}
+                    className="overflow-hidden"
+                  >
+                    <div className="mt-2 p-1.5 bg-white rounded-2xl border border-[#E5E8EB] shadow-[0_12px_32px_-12px_rgba(0,0,0,0.15)]">
+                      <p className="px-3 pt-2 pb-1.5 text-[13px] font-bold text-[#8B95A1]">어떤 수련회인가요?</p>
+                      {bookingKindOptions.map((o) => (
+                        <button key={o.kind} type="button" onClick={() => goBooking(o.kind)}
+                          className="w-full px-3 py-3 rounded-xl flex items-center justify-between text-left hover:bg-[#F2F8FF] group transition-colors">
+                          <span>
+                            <span className="block text-[15px] font-bold text-[#191F28] group-hover:text-[#3182f6]">{o.title}</span>
+                            <span className="block text-[13px] font-medium text-[#6B7684] mt-0.5">{o.desc}</span>
+                          </span>
+                          <ChevronRight className="w-4 h-4 text-[#B0B8C1] group-hover:text-[#3182f6] shrink-0" />
+                        </button>
+                      ))}
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
 
             {/* 직거래 경고 */}
@@ -1070,12 +1114,47 @@ export function VenueDetail() {
         </a>
         <button
           type="button"
-          onClick={user ? () => navigate(`/booking/${id}`) : loginWithGoogle}
+          onClick={!user ? loginWithGoogle : canDayTrip ? () => setIsKindSheetOpen(true) : () => navigate(`/booking/${id}`)}
           className="flex-1 h-14 bg-white text-[#3182f6] border border-[#D6E8FF] rounded-2xl font-bold text-[15px] flex items-center justify-center gap-1.5 shadow-[0_8px_20px_rgba(0,0,0,0.08)]"
         >
           {!user && <Lock className="w-4 h-4" />} 예약 신청
         </button>
       </div>
+
+      {/* [당일 수련회] 모바일: 숙박 / 당일 선택 - 화면 아래에서 올라오는 창 */}
+      <AnimatePresence>
+        {isKindSheetOpen && (
+          <div className="lg:hidden fixed inset-0 z-[1000]">
+            <motion.div className="absolute inset-0 bg-black/40" onClick={() => setIsKindSheetOpen(false)}
+              initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} />
+            <motion.div
+              initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%" }}
+              transition={{ type: "spring", damping: 30, stiffness: 320 }}
+              className="absolute bottom-0 left-0 right-0 bg-white rounded-t-[28px] px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)+20px)]"
+            >
+              <div className="w-10 h-1.5 rounded-full bg-[#E5E8EB] mx-auto mb-4" />
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="text-[20px] font-bold text-[#191F28]">어떤 수련회인가요?</h3>
+                <button type="button" onClick={() => setIsKindSheetOpen(false)} className="w-9 h-9 rounded-full hover:bg-[#F2F4F6] flex items-center justify-center" aria-label="닫기">
+                  <X className="w-5 h-5 text-[#8B95A1]" />
+                </button>
+              </div>
+              <div className="space-y-2">
+                {bookingKindOptions.map((o) => (
+                  <button key={o.kind} type="button" onClick={() => goBooking(o.kind)}
+                    className="w-full px-4 py-4 rounded-2xl bg-[#F9FAFB] active:bg-[#F2F8FF] flex items-center justify-between text-left transition-colors">
+                    <span>
+                      <span className="block text-[17px] font-bold text-[#191F28]">{o.title}</span>
+                      <span className="block text-[14px] font-medium text-[#6B7684] mt-1">{o.desc}</span>
+                    </span>
+                    <ChevronRight className="w-5 h-5 text-[#B0B8C1] shrink-0" />
+                  </button>
+                ))}
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
 
       {/* 하단 액션 바 */}
       {/* <footer className="fixed bottom-0 left-0 w-full bg-white/90 backdrop-blur-2xl border-t border-gray-100 px-6 py-5 pb-12 z-[100] shadow-[0_-10px_30px_rgba(0,0,0,0.03)]">

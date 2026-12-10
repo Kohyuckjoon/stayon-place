@@ -8,11 +8,14 @@ import {
   browserSessionPersistence // 세션 종료 시 로그아웃
 } from "firebase/auth";
 import { auth } from "./firebase";
+import { openInExternalBrowser } from "./inAppBrowser";
 
 const provider = new GoogleAuthProvider();
 
 // [1] 구글 로그인 함수
 export const loginWithGoogle = async () => {
+  // 카카오톡 등 앱 안 브라우저면 기본 브라우저(삼성인터넷·크롬·사파리)로 넘기고 여기선 멈춤(2026-12-08)
+  if (openInExternalBrowser()) return null;
   try {
     // await setPersistence(auth, browserSessionPersistence);
     // const result = await signInWithPopup(auth, provider);

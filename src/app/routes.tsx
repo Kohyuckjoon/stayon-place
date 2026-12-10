@@ -25,6 +25,8 @@ const AdminDashboard2 = lazyPage(() => import("./pages/AdminDashboard2"), "Admin
 const AdminAnalytics = lazyPage(() => import("./pages/AdminAnalytics"), "AdminAnalytics");
 const AdminHub = lazyPage(() => import("./pages/AdminHub"), "AdminHub");
 const AdminUsers = lazyPage(() => import("./pages/AdminUsers"), "AdminUsers");
+const AdminReservations = lazyPage(() => import("./pages/AdminReservations"), "AdminReservations");
+const AdminReceipts = lazyPage(() => import("./pages/AdminReceipts"), "AdminReceipts");
 const AdminTeams = lazyPage(() => import("./pages/AdminTeams"), "AdminTeams");
 const AdminTeamInquiries = lazyPage(() => import("./pages/AdminTeamInquiries"), "AdminTeamInquiries");
 const AdminTeamAds = lazyPage(() => import("./pages/AdminTeamAds"), "AdminTeamAds");
@@ -373,6 +375,8 @@ export const router = createBrowserRouter([
       { path: "bookings", element: <AdminDashboard2 /> },
       { path: "dashboard", element: <AdminAnalytics /> },
       { path: "users", element: <AdminUsers /> },
+      { path: "reservations", element: <AdminReservations /> }, // 운영자 전용 전체 예약 현황
+      { path: "receipts", element: <AdminReceipts /> }, // 운영자 전용 영수증 만들기
       { path: "teams", element: <AdminTeams /> },
       { path: "team-inquiries", element: <AdminTeamInquiries /> },
       { path: "team-ads", element: <AdminTeamAds /> },

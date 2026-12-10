@@ -17,6 +17,7 @@ import {
 import { db } from "../lib/firebase"; // 프로젝트 경로에 맞게 수정 필요
 import { doc, setDoc, getDocs, collection, query, where } from "firebase/firestore";
 import { showAlert } from "../lib/dialog";
+import { openInExternalBrowser } from "../lib/inAppBrowser";
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -43,6 +44,8 @@ export function AuthModal({ isOpen, onClose }: AuthModalProps) {
 
   // 1. 구글 로그인
   const handleGoogleLogin = async () => {
+    // 카카오톡 등 앱 안 브라우저면 기본 브라우저로 넘김(2026-12-08)
+    if (openInExternalBrowser()) return;
     setIsLoading(true);
     const provider = new GoogleAuthProvider();
     try {

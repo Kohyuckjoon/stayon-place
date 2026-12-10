@@ -9,7 +9,12 @@ import { getFunctions, connectFunctionsEmulator } from "firebase/functions";
 // [중요] Firebase 콘솔의 '프로젝트 설정'에서 제공하는 정확한 값을 반영했습니다.
 const firebaseConfig = {
   apiKey: "AIzaSyD3IyuZfSHOSa9Q-NJRj-7UC02JnPNnwLU",
-  authDomain: "stayonplacemanager.firebaseapp.com",
+  // 2026-12-08: 아이폰 사파리는 다른 주소(firebaseapp.com)의 로그인 중계 페이지가 저장소를 못 써서
+  // "Unable to save initial state" 오류가 남 → place.stayon-platform.com 에서는 같은 주소의 중계 페이지(/__/auth/handler)를 씀.
+  // (구글 클라우드 OAuth 클라이언트에 https://place.stayon-platform.com/__/auth/handler 를 리디렉션 주소로 등록해야 함)
+  authDomain: typeof window !== "undefined" && window.location.hostname === "place.stayon-platform.com"
+    ? "place.stayon-platform.com"
+    : "stayonplacemanager.firebaseapp.com",
   projectId: "stayonplacemanager",
   storageBucket: "stayonplacemanager.firebasestorage.app",
   messagingSenderId: "1097666375450",

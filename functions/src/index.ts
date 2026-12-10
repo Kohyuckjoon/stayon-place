@@ -26,6 +26,25 @@ export const triggerAdminNotification = onCall({
   process.env.GMAIL_USER = gmailUser.value();
   process.env.GMAIL_PASS = gmailPass.value();
   const {type, payload} = request.data;
+  // 장소 등록 페이지 "전화 요청 번호 남기기"(장소명 없는 RESERVE)는 메일과 별도로
+  // DB에도 남긴다 - 메일이 깨지거나 안 와도 관리자 "전체 예약 현황"에서 볼 수 있게.
+  // phoneRequests는 DB 규칙상 관리자만 읽을 수 있다. 저장 실패해도 메일은 보낸다.
+  if (type === "RESERVE" && payload && !payload.venueName) {
+    try {
+      const str = (v: unknown, max: number) => String(v ?? "").slice(0, max);
+      await admin.firestore().collection("phoneRequests").add({
+        name: str(payload.userName, 50),
+        phone: str(payload.userPhone || payload.phone, 30),
+        time: str(payload.dateTime, 100),
+        status: "new",
+        uid: request.auth?.uid || "",
+        email: request.auth?.token.email || "",
+        createdAt: admin.firestore.FieldValue.serverTimestamp(),
+      });
+    } catch (error) {
+      console.error("전화 요청 저장 에러:", error);
+    }
+  }
   try {
     await sendMailNotification(type, payload);
     return {success: true};

@@ -7,7 +7,7 @@ import { motion } from "framer-motion";
 import {
   Building2, ClipboardCheck, ChevronRight, Home, Users, Mic2, Music,
   LayoutDashboard, ClipboardList, Megaphone, MapPinned, BarChart3, CreditCard,
-  Church, Gift, Shirt, Car, Volume2, MessageSquareText, Share2
+  Church, Gift, Shirt, Car, Volume2, MessageSquareText, Share2, CalendarRange
 } from "lucide-react";
 
 // --- 디자인 컴포넌트 (스타일 카드) ---
@@ -83,6 +83,7 @@ type MenuItem = { label: string; desc: string; href: string; icon: React.Element
 const MENU_ITEMS: MenuItem[] = [
   // 개요
   { label: "대시보드", desc: "방문·예약 현황을 한눈에", href: "/admin/dashboard", icon: LayoutDashboard, color: "text-white", bg: "bg-gradient-to-br from-[#4D94FF] to-[#1B5FCC]" },
+  { label: "전체 예약 현황", desc: "모든 장소 예약·문의를 한 달력에서", href: "/admin/reservations", icon: CalendarRange, color: "text-white", bg: "bg-gradient-to-br from-[#191F28] to-[#4E5968]" },
   { label: "사전답사 체크리스트", desc: "사용자 답사 기록 보기", href: "/admin/checklists", icon: ClipboardList, color: "text-white", bg: "bg-gradient-to-br from-[#1FD38D] to-[#00875A]" },
   // 장소
   { label: "장소 추천 제보", desc: "답사 중 제보된 장소 검토", href: "/admin/venue-suggestions", icon: Megaphone, color: "text-white", bg: "bg-gradient-to-br from-[#FFB067] to-[#E07B1F]", pendingKey: "suggestions" },

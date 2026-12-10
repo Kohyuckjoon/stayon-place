@@ -1,6 +1,7 @@
 import { ReactNode, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { Menu, X, ChevronDown } from "lucide-react";
+import { AdminNav } from "./AdminNav";
 import { motion, AnimatePresence } from "framer-motion";
 import type { LucideIcon } from "lucide-react";
 
@@ -49,6 +50,8 @@ export function AdminSidebarLayout({
   // 다 깨져 보였다. md 미만에서는 사이드바를 감추고, 상단 바의 햄버거 버튼으로 여닫는
   // 슬라이드 드로어로 바꿨다 — 공개 사이트 Header.tsx의 모바일 메뉴와 같은 패턴.
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const { pathname } = useLocation();
+  const isStayonAdmin = pathname.startsWith("/admin");
 
   // 섹션이 12개 가까이 쌓이면서 전체를 다 펼쳐두면 스크롤해야만 아래쪽 메뉴가 보였다.
   // 한 번에 하나만 펼쳐지는 순수 아코디언 - 다른 섹션을 열면 열려있던 섹션은 자동으로
@@ -125,7 +128,22 @@ export function AdminSidebarLayout({
     );
   };
 
-  const sidebarBody = (onNavigate?: () => void) => (
+  // 스테이온 관리자(/admin/...)는 공통 메뉴(adminNavConfig.ts)를 쓴다.
+  // 장소 관리자 화면(/venue-admin)은 이 셸만 같이 쓰고 메뉴는 페이지가 넘겨준 sections 그대로.
+  const sidebarBody = (onNavigate?: () => void) => isStayonAdmin ? (
+    <>
+      <div className="px-4 pt-5 pb-4 flex flex-col gap-4 overflow-y-auto flex-1 min-h-0">
+        <Link to="/admin" className="flex items-center gap-2.5 px-2 group" onClick={onNavigate}>
+          <div className="w-8 h-8 rounded-xl bg-[#3182F6] flex items-center justify-center text-white font-black text-[14px] shrink-0 group-hover:bg-[#1B64DA] transition-colors">S</div>
+          <p className="text-[16px] font-black text-[#191F28] truncate">STAYON 관리자</p>
+        </Link>
+        <AdminNav activeId={activeId} onSelect={onSelect} pageSections={sections} onNavigate={onNavigate} />
+      </div>
+      <div className="px-6 py-3 border-t border-[#F2F4F6] shrink-0">
+        <p className="text-[12px] font-medium text-[#8B95A1] truncate">{adminEmail}</p>
+      </div>
+    </>
+  ) : (
     <>
       <div className="p-6 flex flex-col gap-7 overflow-y-auto">
         <Link to={backHref} className="flex items-center gap-3 group px-1" onClick={onNavigate}>
@@ -191,7 +209,7 @@ export function AdminSidebarLayout({
   return (
     <div className="min-h-screen bg-[#F2F4F6] font-sans antialiased text-[#191F28] flex">
       {/* 데스크톱: 항상 펼쳐진 사이드바 (기존 그대로) */}
-      <aside className="hidden md:flex w-[240px] sm:w-[272px] shrink-0 flex-col justify-between bg-white border-r border-[#F2F4F6] sticky top-0 h-screen overflow-y-auto">
+      <aside className={`hidden md:flex ${isStayonAdmin ? "w-[248px]" : "w-[240px] sm:w-[272px]"} shrink-0 flex-col justify-between bg-white border-r border-[#F2F4F6] sticky top-0 h-screen overflow-y-auto`}>
         {sidebarBody()}
       </aside>
 

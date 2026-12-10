@@ -10,7 +10,7 @@ import {
   ShieldCheck, Award, Check, Calendar, Settings,
   ClipboardCheck, CalendarCheck, MapPinned,
   Wind, Car, Volume2, GripVertical, ChevronUp, ChevronDown, ArrowLeft, ChevronLeft, ZoomIn, ShieldOff, TrendingUp, BarChart3, Megaphone, Bath, Phone, Ban, Church, Mail,
-  LayoutDashboard, ClipboardList, Link2, ExternalLink, MessageSquareText,
+  LayoutDashboard, ClipboardList, Link2, ExternalLink, MessageSquareText, Sun,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { db, storage, functions } from "../lib/firebase";
@@ -2272,6 +2272,64 @@ export function AdminDashboard() {
                     </div>
                   </div>
                 </div>
+
+                  {/* [당일 수련회] 켜면 장소 상세의 예약 버튼에서 "당일 수련회"를 고를 수 있다. 저장은 아래 handleUpdate가 editedVenue를 그대로 저장 */}
+                  <div className="mt-10 pt-8 border-t border-[#E5E8EB] space-y-5">
+                    <div className="flex items-center justify-between gap-4">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <Sun className="w-5 h-5 text-[#3182F6]" />
+                          <h3 className="text-[18px] font-black text-[#191F28]">당일 수련회 받기</h3>
+                        </div>
+                        <p className="text-[13px] font-medium text-[#6B7684] mt-1 break-keep">켜면 장소 상세에서 "당일 수련회(장소 사용)"를 고르고, 사용 날짜와 시작·종료 시간으로 예약 신청할 수 있어요.</p>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={!isEditMode}
+                        onClick={() => setEditedVenue({ ...editedVenue, allowDayTrip: !editedVenue.allowDayTrip })}
+                        aria-label="당일 수련회 받기"
+                        className={`shrink-0 w-12 h-7 rounded-full transition-colors relative outline-none border border-transparent ${editedVenue.allowDayTrip ? "bg-[#3182F6]" : "bg-[#D1D6DB]"}`}
+                      >
+                        <span className={`absolute top-0.5 left-0.5 bg-white w-5 h-5 rounded-full shadow-sm transition-transform ${editedVenue.allowDayTrip ? "translate-x-5" : "translate-x-0"}`} />
+                      </button>
+                    </div>
+
+                    {editedVenue.allowDayTrip && (
+                      <div className="p-5 bg-[#FAFAFB] border border-[#E5E8EB] rounded-2xl space-y-4">
+                        <p className="text-[14px] font-black text-[#4E5968]">당일 요금</p>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          {[
+                            { v: "sameAsNight", title: "1박 요금과 같게", desc: `평소 ${formatNumber(Number(editedVenue.price || 0))}원 · 성수기엔 성수기 1박 요금` },
+                            { v: "custom", title: "직접 입력", desc: "당일 요금을 따로 정해요" },
+                          ].map((o) => {
+                            const selected = (editedVenue.dayTripPriceType || "sameAsNight") === o.v;
+                            return (
+                              <button key={o.v} type="button" disabled={!isEditMode}
+                                onClick={() => setEditedVenue({ ...editedVenue, dayTripPriceType: o.v })}
+                                className={`p-4 rounded-xl border-2 text-left transition-colors ${selected ? "border-[#3182F6] bg-[#F2F8FF]" : "border-[#E5E8EB] bg-white"} ${isEditMode ? "" : "cursor-default"}`}>
+                                <span className={`block text-[15px] font-black ${selected ? "text-[#3182F6]" : "text-[#191F28]"}`}>{o.title}</span>
+                                <span className="block text-[12px] font-bold text-[#8B95A1] mt-0.5">{o.desc}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                        {editedVenue.dayTripPriceType === "custom" && (
+                          <div>
+                            <label className="text-[12px] font-bold text-[#8B95A1] block mb-1.5">당일 요금 (총액)</label>
+                            <div className="relative">
+                              <input type="text" inputMode="numeric" disabled={!isEditMode}
+                                value={editedVenue.dayTripPrice ? formatNumber(editedVenue.dayTripPrice) : ""}
+                                onChange={(e) => setEditedVenue({ ...editedVenue, dayTripPrice: e.target.value.replace(/[^0-9]/g, "") })}
+                                placeholder="0"
+                                className="w-full pl-4 pr-10 py-3 bg-white border border-[#E5E8EB] rounded-xl text-[16px] font-bold text-right outline-none focus:border-[#3182F6] disabled:bg-[#F9FAFB]" />
+                              <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[14px] font-bold text-[#8B95A1]">원</span>
+                            </div>
+                          </div>
+                        )}
+                        <p className="text-[12px] font-bold text-[#8B95A1] break-keep">"1박 요금과 같게"는 사용 날짜가 성수기 기간이면 그 성수기 1박 요금으로 받아요. "직접 입력"은 성수기와 상관없이 입력한 금액 그대로예요. 추가 인원 요금과 추가 옵션은 숙박과 똑같이 더해지고, 예약금도 같은 방식으로 계산돼요.</p>
+                      </div>
+                    )}
+                  </div>
 
                   <div className="mt-10 pt-8 border-t border-[#E5E8EB] space-y-8">
                     {/* 기존 운영 옵션 설정 유지 및 수정 */}
