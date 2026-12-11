@@ -248,7 +248,10 @@ export function AdminDashboard2() {
     setIsEditingDates(false);
     if (!selectedBooking) return;
     setConfirmDateChoice(selectedBooking.confirmedInspectionDate || (selectedBooking.inspectionDate?.length === 1 ? selectedBooking.inspectionDate[0] : ""));
-    setConfirmTimeChoice(selectedBooking.confirmedInspectionTime || "");
+    // 확정 시간이 없고 날짜가 하나뿐이면, 교회가 고른 그 날짜의 희망 시간을 미리 넣어 둔다 (관리자 확정 목록에 있는 시간만)
+    const onlyDate = selectedBooking.inspectionDate?.length === 1 ? selectedBooking.inspectionDate[0] : "";
+    const wished = onlyDate ? selectedBooking.inspectionTimes?.[onlyDate] : "";
+    setConfirmTimeChoice(selectedBooking.confirmedInspectionTime || (wished && INSPECTION_TIME_SLOTS.includes(wished) ? wished : ""));
   }, [selectedBooking?.id]);
 
   useEffect(() => {
@@ -1006,6 +1009,9 @@ export function AdminDashboard2() {
                         selectedBooking.inspectionDate.map((date: any, i: number) => (
                           <div key={i} className="px-4 sm:px-5 py-2.5 sm:py-3 bg-white rounded-xl sm:rounded-2xl text-[13px] sm:text-[15px] font-black text-[#3182F6] shadow-sm flex items-center gap-2">
                             <CheckCircle className="w-4 h-4 shrink-0" /> {date}
+                            <span className={`text-[12px] sm:text-[13px] font-bold ${selectedBooking.inspectionTimes?.[date] ? "text-[#191F28]" : "text-[#8B95A1]"}`}>
+                              {selectedBooking.inspectionTimes?.[date] || "시간 무관"}
+                            </span>
                             <button
                               type="button"
                               onClick={() => handleRemoveInspectionDate(date)}
@@ -1045,10 +1051,15 @@ export function AdminDashboard2() {
                               <button
                                 key={i}
                                 type="button"
-                                onClick={() => setConfirmDateChoice(date)}
+                                onClick={() => {
+                                  setConfirmDateChoice(date);
+                                  // 교회가 고른 희망 시간이 있으면 확정 시간 칸에 자동으로 넣는다 (관리자가 바꿀 수 있음)
+                                  const wished = selectedBooking.inspectionTimes?.[date];
+                                  if (wished && INSPECTION_TIME_SLOTS.includes(wished)) setConfirmTimeChoice(wished);
+                                }}
                                 className={`px-4 py-2.5 rounded-xl text-[13px] sm:text-[14px] font-black border-2 transition-all ${confirmDateChoice === date ? "bg-[#3182F6] text-white border-[#3182F6]" : "bg-white text-[#4E5968] border-[#E5E8EB] hover:border-[#3182F6]"}`}
                               >
-                                {date}
+                                {date}{selectedBooking.inspectionTimes?.[date] ? ` · ${selectedBooking.inspectionTimes[date]}` : " · 시간 무관"}
                               </button>
                             ))
                           ) : (

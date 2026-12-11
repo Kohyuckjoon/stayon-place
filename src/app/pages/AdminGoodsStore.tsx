@@ -28,7 +28,21 @@ interface ProductItem {
   price: string | number;
   description: string;
   photo: string;
+  url?: string; // 상품 상세 링크 (사용자 굿즈몰 페이지에서 카드를 누르면 새 창으로 열림)
 }
+
+// 상품 링크 정리: 공백 제거, http(s)가 없으면 https:// 붙임, http/https가 아니면 빈 값
+const normalizeProductUrl = (raw?: string) => {
+  const t = (raw || "").trim();
+  if (!t) return "";
+  const withScheme = /^https?:\/\//i.test(t) ? t : `https://${t}`;
+  try {
+    const u = new URL(withScheme);
+    return u.protocol === "http:" || u.protocol === "https:" ? u.href : "";
+  } catch {
+    return "";
+  }
+};
 
 const emptyProduct = (): ProductItem => ({
   id: typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}_${Math.random()}`,
@@ -36,6 +50,7 @@ const emptyProduct = (): ProductItem => ({
   price: "",
   description: "",
   photo: "",
+  url: "",
 });
 
 const InfoRow = ({ label, value, icon: Icon, isEdit, name, onChange, type = "text" }: any) => (
@@ -219,7 +234,7 @@ export function AdminGoodsStore() {
     setEditedGoods((prev: any) => ({ ...prev, products: [...(prev.products || []), emptyProduct()] }));
   };
 
-  const updateProduct = (id: string, field: "name" | "price" | "description", value: string) => {
+  const updateProduct = (id: string, field: "name" | "price" | "description" | "url", value: string) => {
     setEditedGoods((prev: any) => ({
       ...prev,
       products: (prev.products || []).map((p: ProductItem) => (p.id === id ? { ...p, [field]: value } : p)),
@@ -385,7 +400,7 @@ export function AdminGoodsStore() {
       const payload = {
         ...rest,
         minPrice: Number(rest.minPrice) || 0,
-        products: (rest.products || []).map((p: ProductItem) => ({ ...p, price: Number(p.price) || 0 })),
+        products: (rest.products || []).map((p: ProductItem) => ({ ...p, price: Number(p.price) || 0, url: normalizeProductUrl(p.url) })),
       };
       await updateDoc(doc(db, "goodsStore", selectedGoods.id), payload);
       setSelectedGoods({ ...selectedGoods, ...payload });
@@ -783,6 +798,13 @@ export function AdminGoodsStore() {
                             placeholder="간단 설명 (선택)"
                             className="w-full px-2.5 py-1.5 bg-white border border-[#E5E8EB] rounded-lg text-[12px] font-medium outline-none focus:border-[#3182F6]"
                           />
+                          <input
+                            value={product.url || ""}
+                            onChange={(e) => updateProduct(product.id, "url", e.target.value)}
+                            placeholder="상품 상세 페이지 주소 (선택) https://..."
+                            inputMode="url"
+                            className="w-full px-2.5 py-1.5 bg-white border border-[#E5E8EB] rounded-lg text-[12px] font-medium outline-none focus:border-[#3182F6]"
+                          />
                         </div>
                         <div className="shrink-0 flex flex-col items-center gap-0.5 self-start">
                           <button
@@ -837,6 +859,9 @@ export function AdminGoodsStore() {
                         <div className="p-1.5">
                           <p className="text-[11px] font-black text-[#191F28] truncate">{product.name || "이름 없음"}</p>
                           <p className="text-[10px] font-bold text-[#3182F6]">{product.price ? `${Number(product.price).toLocaleString()}원` : "-"}</p>
+                          {product.url && (
+                            <a href={product.url} target="_blank" rel="noopener noreferrer" className="block text-[10px] font-bold text-[#6B7684] hover:text-[#3182F6] truncate" title={product.url}>링크 ›</a>
+                          )}
                         </div>
                       </div>
                     ))}

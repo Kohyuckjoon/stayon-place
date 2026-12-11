@@ -97,6 +97,7 @@ interface Booking {
   dayStartTime?: string;   // "HH:MM"
   dayEndTime?: string;
   inspectionDate?: string[];
+  inspectionTimes?: Record<string, string>; // 답사 날짜별 희망 시간 (없으면 시간 무관)
   confirmedInspectionDate?: string;
   confirmedInspectionTime?: string;
   totalPrice?: number;
@@ -268,7 +269,7 @@ function BookingDetail({ b, note, onClose }: { b: Booking; note: string; onClose
     ["담당자", [b.contactName, b.contactRole, b.contactDepartment].filter(Boolean).join(" · ") || "-"],
     ["연락처", b.phone ? <a href={`tel:${b.phone}`} className="text-[#3182F6] font-bold">{b.phone}</a> : "-"],
     ["이메일", b.email || "-"],
-    ["답사 희망일", (b.inspectionDate || []).filter(isDateKey).map(md).join(", ") || "-"],
+    ["답사 희망일", (b.inspectionDate || []).filter(isDateKey).map((d) => `${md(d)} ${b.inspectionTimes?.[d] || "시간 무관"}`).join(", ") || "-"],
     ["확정된 답사", b.confirmedInspectionDate ? `${md(b.confirmedInspectionDate)} ${b.confirmedInspectionTime || ""}` : "-"],
     ["총 금액", b.totalPrice ? won(b.totalPrice) : "-"],
     ["예약금", b.depositPrice ? `${won(b.depositPrice)}${b.status === "deposit_paid" ? " · 결제 완료" : ""}` : "-"],

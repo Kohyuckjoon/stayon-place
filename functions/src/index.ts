@@ -304,12 +304,16 @@ const notifyStoreProductChange = async (
       detail = mailRow("상품명", escapeMailText(item?.name)) +
         mailRow("가격", formatWon(item?.price)) +
         mailRow("설명", escapeMailText(item?.description) || "-") +
+        (store === "굿즈" ?
+          mailRow("상품 링크", escapeMailText(item?.url) || "-") : "") +
         mailRow("사진", mailPhoto(item?.photo));
     } else if (p.action === "update") {
       const samePhoto = p.before?.photo === p.after?.photo;
       detail = mailDiff("상품명", p.before?.name, p.after?.name) +
         mailDiff("가격", p.before?.price, p.after?.price, formatWon) +
         mailDiff("설명", p.before?.description, p.after?.description) +
+        (store === "굿즈" ?
+          mailDiff("상품 링크", p.before?.url, p.after?.url) : "") +
         mailRow("사진", samePhoto ? "변경 없음" :
           `${mailPhoto(p.before?.photo)} → ${mailPhoto(p.after?.photo)}`);
     } else {
@@ -460,6 +464,24 @@ export const manageMyShirtProduct = onCall({
 // 내내 "완전히 분리 관리"로 만들어왔던 관례를 그대로 따라 컬렉션별로 함수를 따로 둔다.
 const MAX_MY_GOODS_PRODUCTS = 30;
 
+/**
+ * 굿즈 상품 상세 링크 정리: 앞뒤 공백 제거, http(s)가 없으면 https:// 붙임,
+ * http/https 주소가 아니면 빈 값. (사용자 화면에서 새 창으로 열리는 주소)
+ * @param {unknown} raw 클라이언트가 보낸 원본 값
+ * @return {string} 정리된 주소 또는 ""
+ */
+function sanitizeProductUrl(raw: unknown): string {
+  const t = String(raw ?? "").trim().slice(0, 500);
+  if (!t) return "";
+  const withScheme = /^https?:\/\//i.test(t) ? t : `https://${t}`;
+  try {
+    const u = new URL(withScheme);
+    return u.protocol === "http:" || u.protocol === "https:" ? u.href : "";
+  } catch {
+    return "";
+  }
+}
+
 export const manageMyGoodsProduct = onCall({
   region: "asia-northeast3",
   cors: true,
@@ -506,6 +528,7 @@ export const manageMyGoodsProduct = onCall({
         price: Number(product?.price) || 0,
         description: String(product?.description || "").slice(0, 300),
         photo: String(product?.photo || ""),
+        url: sanitizeProductUrl(product?.url),
       };
       await goodsRef.update({products: [...products, newProduct]});
       await notifyStoreProductChange("굿즈", data, callerEmail, {
@@ -525,6 +548,8 @@ export const manageMyGoodsProduct = onCall({
         description: String(product?.description ?? p.description ?? "")
           .slice(0, 300),
         photo: String(product?.photo ?? p.photo ?? ""),
+        url: product?.url !== undefined ?
+          sanitizeProductUrl(product.url) : String(p.url ?? ""),
       } : p));
       await goodsRef.update({products: next});
       await notifyStoreProductChange("굿즈", data, callerEmail, {

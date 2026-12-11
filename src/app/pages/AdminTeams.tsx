@@ -1040,6 +1040,7 @@ export function AdminTeams() {
                   <p className="text-[11px] font-black text-[#8B95A1] uppercase tracking-widest mb-2">
                     팀 이미지 (최대 {MAX_TEAM_IMAGES}장, 첫 번째가 대표 이미지)
                   </p>
+                  <p className="text-[12px] font-bold text-[#6B7684] mb-2 break-keep">권장 사이즈 1920 × 1080px (가로 16:9) · 최소 1280 × 720px · 목록 작은 썸네일은 가운데 기준으로 잘려요</p>
                   <div className="grid grid-cols-3 gap-2.5">
                     {getPosterImages(editedTeam).map((src: string, idx: number) => (
                       <div key={idx} className="relative aspect-square rounded-2xl overflow-hidden bg-[#F2F4F6]">
@@ -1119,6 +1120,7 @@ export function AdminTeams() {
                       </button>
                     )}
                   </div>
+                  <p className="text-[12px] font-bold text-[#8B95A1] mb-2 px-1 break-keep">대표 사진 권장 사이즈 1920 × 1080px (가로 16:9) · 최소 1280 × 720px</p>
                   {getPosterImages(selectedTeam).length > 1 && (
                     <div className="grid grid-cols-5 gap-1.5">
                       {getPosterImages(selectedTeam).slice(1).map((src: string, idx: number) => (

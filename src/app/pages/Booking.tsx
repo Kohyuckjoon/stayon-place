@@ -107,6 +107,76 @@ function DayTimeDropdown({ label, value, onChange, placeholder, error, minExclus
   );
 }
 
+// --- 사전답사 희망 시간 (날짜마다) ---
+// 오전 9시 ~ 오후 6시, 30분 단위 (관리자가 답사를 확정할 때 고르는 시간 목록과 같음). "" = 시간 무관
+const INSPECTION_TIME_OPTIONS = DAY_TIME_OPTIONS.filter((t) => t >= "09:00" && t <= "18:00");
+
+// "2026-12-15" → "12월 15일 (화)"
+function inspectionDayLabel(k: string) {
+  const [y, m, d] = k.split("-").map(Number);
+  if (!y) return k;
+  return `${m}월 ${d}일 (${["일", "월", "화", "수", "목", "금", "토"][new Date(y, m - 1, d).getDay()]})`;
+}
+
+function InspectionTimeDropdown({ value, onChange }: { value: string; onChange: (t: string) => void }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const listRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!isOpen || !listRef.current) return;
+    const target = listRef.current.querySelector<HTMLElement>(`[data-time="${value || "any"}"]`);
+    if (target && value) listRef.current.scrollTop = target.offsetTop - listRef.current.clientHeight / 2 + target.clientHeight / 2;
+  }, [isOpen, value]);
+  return (
+    <div className="relative w-full max-w-[260px]">
+      <button
+        type="button"
+        onClick={() => setIsOpen(!isOpen)}
+        className={`w-full h-11 px-3.5 flex items-center justify-between gap-2 rounded-[14px] border-2 transition-all text-left ${isOpen ? "border-[#3182F6] bg-white" : "border-transparent bg-white hover:bg-[#F2F4F6]"}`}
+      >
+        <span className={`text-[15px] font-black truncate ${value ? "text-[#191F28]" : "text-[#6B7684]"}`}>{value ? timeLabel(value) : "시간 무관"}</span>
+        <Clock className={`w-4 h-4 shrink-0 ${isOpen ? "text-[#3182F6]" : "text-[#B0B8C1]"}`} />
+      </button>
+      <AnimatePresence>
+        {isOpen && (
+          <>
+            <div className="fixed inset-0 z-40" onClick={() => setIsOpen(false)} />
+            <motion.div
+              initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8 }}
+              transition={{ duration: 0.15 }}
+              className="absolute right-0 z-50 w-[260px] mt-2 p-2 bg-white rounded-[20px] border border-[#F2F4F6] shadow-[0_20px_60px_-15px_rgba(0,0,0,0.2)]"
+            >
+              <div ref={listRef} className="relative max-h-[300px] overflow-y-auto">
+                <button
+                  type="button" data-time="any"
+                  onClick={() => { onChange(""); setIsOpen(false); }}
+                  className={`w-full px-3.5 py-2.5 rounded-[14px] flex items-center justify-between text-left transition-colors ${!value ? "bg-[#F2F8FF]" : "hover:bg-[#F2F4F6]"}`}
+                >
+                  <span>
+                    <span className={`block text-[15px] font-black ${!value ? "text-[#3182F6]" : "text-[#333D4B]"}`}>시간 무관</span>
+                    <span className="block text-[12px] font-bold text-[#8B95A1] mt-0.5">정해주시는 대로 갈게요</span>
+                  </span>
+                  {!value && <Check className="w-4 h-4 text-[#3182F6] shrink-0" strokeWidth={3} />}
+                </button>
+                <div className="h-px bg-[#F2F4F6] my-1.5 mx-2" />
+                {INSPECTION_TIME_OPTIONS.map((t) => (
+                  <button
+                    type="button" key={t} data-time={t}
+                    onClick={() => { onChange(t); setIsOpen(false); }}
+                    className={`w-full h-[46px] px-3.5 rounded-[14px] flex items-center justify-between text-left font-bold text-[15px] transition-colors ${value === t ? "bg-[#F2F8FF] text-[#3182F6]" : "text-[#333D4B] hover:bg-[#F2F4F6]"}`}
+                  >
+                    {timeLabel(t)}
+                    {value === t && <Check className="w-4 h-4 text-[#3182F6]" strokeWidth={3} />}
+                  </button>
+                ))}
+              </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
 // --- 커스텀 메테리얼 캘린더 컴포넌트 ---
 function MaterialCalendar({ value, onChange, label, error, disabledDates = [] }: { value: string, onChange: (date: string) => void, label: string, error?: boolean, disabledDates?: string[] }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -250,6 +320,8 @@ export function Booking() {
     // attendees: "",
     specialRequests: "",
     inspectionDate: [] as string[],
+    // 사전답사 날짜별 희망 시간 {"2026-12-15": "14:00"}. 날짜가 없으면(=고르지 않으면) "시간 무관"
+    inspectionTimes: {} as Record<string, string>,
   });
 
   // [당일 수련회] 장소 상세에서 "당일 수련회"를 고르고 넘어온 경우(?kind=day) + 관리자가 그 장소에 당일 수련회를 켜 둔 경우에만.
@@ -426,11 +498,24 @@ export function Booking() {
   };
 
   const handleRemoveInspectionDate = (targetDate: string) => {
+    const restTimes = { ...formData.inspectionTimes };
+    delete restTimes[targetDate];
     setFormData({
       ...formData,
-      inspectionDate: formData.inspectionDate.filter(date => date !== targetDate)
+      inspectionDate: formData.inspectionDate.filter(date => date !== targetDate),
+      inspectionTimes: restTimes,
     });
   };
+
+  // 사전답사 날짜별 희망 시간 ("" = 시간 무관)
+  const handleInspectionTimeChange = (date: string, time: string) => {
+    const nextTimes = { ...formData.inspectionTimes };
+    if (time) nextTimes[date] = time; else delete nextTimes[date];
+    setFormData({ ...formData, inspectionTimes: nextTimes });
+  };
+  const inspectionWithTimes = formData.inspectionDate
+    .map((d) => `${d} ${formData.inspectionTimes[d] ? timeLabel(formData.inspectionTimes[d]) : "(시간 무관)"}`)
+    .join(", ");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -472,7 +557,7 @@ export function Booking() {
         payload: {
           userName: `${formData.churchName} (${formData.contactName})`,
           dateTime: isInspection
-            ? `[사전답사] 희망일: ${formData.inspectionDate.join(", ")}`
+            ? `[사전답사] 희망일: ${inspectionWithTimes}`
             : isDayTrip
               ? `[당일 수련회] ${formData.startDate} ${timeLabel(dayStartTime)} ~ ${timeLabel(dayEndTime)}`
               : `[본예약] ${formData.startDate} ~ ${formData.endDate} (${nights}박)`,
@@ -1245,16 +1330,20 @@ export function Booking() {
                   value=""
                   onChange={handleAddInspectionDate}
                 />
-                <div className="flex flex-wrap gap-2 mt-4 min-h-[40px]">
+                {/* 고른 날짜마다 한 줄: 날짜 + 희망 시간(기본 "시간 무관") + 삭제 */}
+                <div className="flex flex-col gap-2 mt-4 min-h-[40px]">
                   <AnimatePresence mode="popLayout">
                     {formData.inspectionDate.length > 0 ? (
                       formData.inspectionDate.map((date) => (
                         <motion.div
-                          key={date} layout initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }}
-                          className="flex items-center gap-2 bg-[#F2F4F6] px-4 py-2.5 rounded-full"
+                          key={date} layout initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.97 }}
+                          className="flex items-center gap-2 bg-[#F9FAFB] pl-4 pr-2 py-2 rounded-[18px]"
                         >
-                          <span className="text-[14px] font-black text-[#4E5968]">{date}</span>
-                          <button type="button" onClick={() => handleRemoveInspectionDate(date)} className="p-0.5 hover:bg-[#E5E8EB] rounded-full transition-colors">
+                          <span className="text-[15px] font-black text-[#333D4B] shrink-0">{inspectionDayLabel(date)}</span>
+                          <div className="flex-1 min-w-0 flex justify-end">
+                            <InspectionTimeDropdown value={formData.inspectionTimes[date] || ""} onChange={(t) => handleInspectionTimeChange(date, t)} />
+                          </div>
+                          <button type="button" onClick={() => handleRemoveInspectionDate(date)} className="w-9 h-9 shrink-0 flex items-center justify-center hover:bg-[#E5E8EB] rounded-full transition-colors" aria-label="이 날짜 삭제">
                             <X className="w-4 h-4 text-[#8B95A1]" />
                           </button>
                         </motion.div>

@@ -248,19 +248,21 @@ export function GoodsStoreDetail() {
           )}
 
           {/* 상품 목록 - /teams 카드뷰와 동일하게, 카드들을 또 다른 흰 카드로 감싸지 않고
-              페이지 배경 위에 바로 노출한다. 지금은 3개씩(grid-cols-2 sm:grid-cols-3),
+              페이지 배경 위에 바로 노출한다. 모바일 2개 / 태블릿 3개 / PC 4개씩(lg:grid-cols-4),
               추후 한 줄 5개로 늘릴 계획이라 컬럼 클래스만 바꾸면 됨. */}
           {Array.isArray(goods.products) && goods.products.length > 0 && (
             <div className="lg:col-span-2">
               <h3 className="text-[16px] font-black text-[#191f28] mb-3 flex items-center gap-2.5">
                 <div className="w-1.5 h-5 bg-[#3182f6] rounded-full" /> 상품 목록
               </h3>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                {goods.products.map((product: any) => (
-                  <div
-                    key={product.id}
-                    className="flex flex-col bg-white rounded-2xl overflow-hidden shadow-[0_4px_16px_rgba(0,0,0,0.04)] hover:shadow-[0_20px_40px_rgba(0,0,0,0.08)] transition-all duration-500"
-                  >
+              {/* PC: 상품이 3개 이하면 한 줄 3개, 4개부터는 한 줄 4개 */}
+              <div className={`grid grid-cols-2 sm:grid-cols-3 gap-3 ${goods.products.length > 3 ? "lg:grid-cols-4" : ""}`}>
+                {goods.products.map((product: any) => {
+                  // 상품 링크가 있으면 카드 전체가 그 주소를 새 창으로 연다 (http/https 주소만)
+                  const productHref = typeof product.url === "string" && /^https?:\/\//i.test(product.url) ? product.url : "";
+                  const cardClass = "flex flex-col bg-white rounded-2xl overflow-hidden shadow-[0_4px_16px_rgba(0,0,0,0.04)] hover:shadow-[0_20px_40px_rgba(0,0,0,0.08)] transition-all duration-500";
+                  const cardBody = (
+                    <>
                     <div className="relative aspect-video overflow-hidden bg-[#F2F4F6]">
                       {product.photo ? (
                         <img src={product.photo} className="w-full h-full object-cover" alt={product.name} />
@@ -280,9 +282,24 @@ export function GoodsStoreDetail() {
                           {Number(product.price).toLocaleString()}원
                         </span>
                       )}
+                      {productHref && (
+                        <span className="mt-0.5 flex items-center justify-center gap-1 h-8 rounded-lg bg-[#F2F4F6] group-hover:bg-[#3182f6] group-hover:text-white text-[12px] font-black text-[#4E5968] transition-colors">
+                          상품 보러가기 <ExternalLink className="w-3 h-3" />
+                        </span>
+                      )}
                     </div>
-                  </div>
-                ))}
+                    </>
+                  );
+                  return productHref ? (
+                    <a key={product.id} href={productHref} target="_blank" rel="noopener noreferrer" className={`${cardClass} group cursor-pointer active:scale-[0.98]`}>
+                      {cardBody}
+                    </a>
+                  ) : (
+                    <div key={product.id} className={cardClass}>
+                      {cardBody}
+                    </div>
+                  );
+                })}
               </div>
             </div>
           )}

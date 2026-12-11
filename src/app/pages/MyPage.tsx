@@ -132,6 +132,18 @@ const formatInspectionDate = (date?: string, time?: string) => {
   if (!d) return `${date || ""} ${time || ""}`.trim();
   return `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일(${KO_WEEKDAYS[d.getDay()]})${time ? ` ${time}` : ""}`;
 };
+// 사전답사 희망 일자 + 날짜별 희망 시간 → "12월 15일(화) 오후 2:00" 한 줄씩 (시간 안 고른 날은 "시간 무관")
+const hhmmToKo = (t: string) => {
+  const [h, m] = t.split(":").map(Number);
+  if (Number.isNaN(h)) return t;
+  return `${h < 12 ? "오전" : "오후"} ${h % 12 === 0 ? 12 : h % 12}:${String(m || 0).padStart(2, "0")}`;
+};
+const formatInspectionWishes = (dates?: string[], times?: Record<string, string>) =>
+  (Array.isArray(dates) ? dates : []).map((date) => {
+    const d = parseYmd(date);
+    const day = d ? `${d.getMonth() + 1}월 ${d.getDate()}일(${KO_WEEKDAYS[d.getDay()]})` : date;
+    return `${day} ${times?.[date] ? hhmmToKo(times[date]) : "시간 무관"}`;
+  }).join("\n");
 const isPastDate = (date?: string) => {
   const d = parseYmd(date);
   if (!d) return false;
@@ -731,6 +743,7 @@ export function MyPage() {
                                         { label: "신청자", value: booking.contactName || booking.name },
                                         { label: "연락처", value: booking.phone || booking.contact },
                                         { label: "이메일", value: booking.email },
+                                        { label: "답사 희망", value: formatInspectionWishes(booking.inspectionDate, booking.inspectionTimes) },
                                         { label: "요청사항", value: booking.specialRequests || "없음" },
                                       ].filter((row) => row.value).map((row) => (
                                         <div key={row.label} className="flex gap-4">
